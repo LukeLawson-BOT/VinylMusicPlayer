@@ -1,0 +1,154 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+
+    <style name="Theme.VinylMusicPlayer.Base" parent="Theme.MaterialComponents.NoActionBar.Bridge">
+        <item name="android:colorBackground">@color/library_surface</item>
+        <item name="md_dark_theme">true</item>
+
+        <item name="roundSelector">@drawable/round_selector_dark</item>
+        <item name="rectSelector">@drawable/rect_selector_dark</item>
+        <item name="rectSelectorStrong">@drawable/rect_selector_strong_dark</item>
+
+        <item name="cardBackgroundColor">@color/md_grey_800</item>
+
+        <!-- Necessary for ActionMode popup menu -->
+        <item name="android:textColor">@color/ate_primary_text_dark</item>
+        <item name="android:itemBackground">@color/md_grey_800</item>
+        <!-- Override the ActionMode close button-->
+        <item name="actionModeCloseDrawable">@drawable/ic_close_white_24dp</item>
+        <!-- So that the ActionMode is overlaid over the window content, not shifting the content down-->
+        <item name="windowActionModeOverlay">true</item>
+
+        <item name="defaultFooterColor">@color/md_grey_900</item>
+
+        <item name="dividerColor">@color/md_divider_white</item>
+        <item name="iconColor">@color/ate_secondary_text_dark</item>
+
+        <item name="snackbarStyle">@style/Snackbar</item>
+        <item name="snackbarButtonStyle">@style/Widget.MaterialComponents.Button.TextButton.Snackbar</item>
+        <item name="snackbarTextViewStyle">@style/Widget.MaterialComponents.Snackbar.TextView</item>
+
+        <item name="toolbarPopupTheme">@style/ThemeOverlay.AppCompat</item>
+
+        <!-- just in case-->
+        <item name="colorAccent">@android:color/white</item>
+
+        <!-- necessary to find the overflow button later in the layout-->
+        <item name="android:actionOverflowButtonStyle">@style/Widget.ActionButton.Overflow</item>
+
+        <item name="preferenceTheme">@style/PreferenceThemeOverlay.v14.Material</item>
+
+        <item name="md_delete">@color/delete</item>
+    </style>
+
+    <style name="Theme.VinylMusicPlayer.Base.Light" parent="Theme.MaterialComponents.Light.NoActionBar.Bridge">
+        <item name="md_dark_theme">false</item>
+
+        <item name="roundSelector">@drawable/round_selector</item>
+        <item name="rectSelector">@drawable/rect_selector</item>
+        <item name="rectSelectorStrong">@drawable/rect_selector_strong</item>
+
+        <item name="cardBackgroundColor">@color/md_white_1000</item>
+
+        <!-- Necessary for ActionMode popup menu -->
+        <item name="android:textColor">@color/ate_primary_text_light</item>
+        <item name="android:itemBackground">@color/md_white_1000</item>
+        <!-- Override the ActionMode close button-->
+        <item name="actionModeCloseDrawable">@drawable/ic_close_white_24dp</item>
+        <!-- So that the ActionMode is overlaid over the window content, not shifting the content down-->
+        <item name="windowActionModeOverlay">true</item>
+
+        <item name="defaultFooterColor">@color/md_grey_300</item>
+
+        <item name="dividerColor">@color/md_divider_black</item>
+        <item name="iconColor">@color/ate_secondary_text_light</item>
+
+        <item name="snackbarStyle">@style/Snackbar</item>
+        <item name="snackbarButtonStyle">@style/Widget.MaterialComponents.Button.TextButton.Snackbar</item>
+        <item name="snackbarTextViewStyle">@style/Widget.MaterialComponents.Snackbar.TextView</item>
+
+        <item name="toolbarPopupTheme">@style/ThemeOverlay.AppCompat.Light</item>
+
+        <!-- just in case-->
+        <item name="colorAccent">@android:color/black</item>
+
+        <!-- necessary to find the overflow button later in the layout-->
+        <item name="android:actionOverflowButtonStyle">@style/Widget.ActionButton.Overflow</item>
+
+        <item name="preferenceTheme">@style/PreferenceThemeOverlay</item>
+
+        <item name="md_delete">@color/delete</item>
+    </style>
+
+    <style name="Theme.VinylMusicPlayer.Base.Black" parent="@style/Theme.VinylMusicPlayer.Base">
+        <item name="android:colorBackground">@android:color/black</item>
+        <item name="android:windowBackground">@android:color/black</item>
+        <item name="dividerColor">#18FFFFFF</item>
+        <item name="defaultFooterColor">@color/md_grey_800</item>
+        <item name="cardBackgroundColor">@color/md_black_1000</item>
+
+        <!-- Necessary for ActionMode popup menu -->
+        <item name="android:itemBackground">@color/md_black_1000</item>
+
+        <item name="md_background_color">@color/md_grey_900</item>
+
+        <item name="md_delete">@color/delete</item>
+    </style>
+
+    <style name="CustomBottomSheetDialog" parent="Base.ThemeOverlay.MaterialComponents.Dialog">
+        <!--<item name="bottomSheetStyle">@style/Widget.MaterialComponents.BottomSheet.Modal</item>-->
+        <item name="android:windowIsFloating">false</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowAnimationStyle">@style/Animation.MaterialComponents.BottomSheetDialog</item>
+        <item name="enableEdgeToEdge">true</item>
+        <item name="paddingBottomSystemWindowInsets">true</item>
+        <item name="paddingLeftSystemWindowInsets">true</item>
+        <item name="paddingRightSystemWindowInsets">true</item>
+        <item name="paddingTopSystemWindowInsets">true</item>
+    </style>
+
+    <style name="BottomSheetDialog_Rounded" parent="@style/CustomBottomSheetDialog"> <!-- parent="@style/ThemeOverlay.MaterialComponents.BottomSheetDialog" -->
+        <item name="bottomSheetStyle">@style/BottomSheet_Rounded</item>
+    </style>
+
+    <style name="BottomSheet_Rounded" parent="Widget.Design.BottomSheet.Modal">
+        <item name="android:background">@drawable/border_top_separator_rounded</item>
+
+        <item name="enforceMaterialTheme">true</item>
+        <item name="android:layout_gravity">center_horizontal</item>
+        <item name="shapeAppearanceOverlay">@style/ShapeAppearanceOverlay.MaterialComponents.BottomSheet</item>
+        <item name="android:maxWidth">@dimen/bottom_sheet_max_width</item>
+    </style>
+
+    <style name="BottomSheetDialog_Flat" parent="@style/CustomBottomSheetDialog">
+        <item name="bottomSheetStyle">@style/BottomSheet_Flat</item>
+    </style>
+
+    <style name="BottomSheet_Flat" parent="Widget.Design.BottomSheet.Modal">
+        <item name="android:background">@drawable/border_top_separator</item>
+
+        <item name="enforceMaterialTheme">true</item>
+        <item name="android:layout_gravity">center_horizontal</item>
+        <item name="shapeAppearanceOverlay">@style/ShapeAppearanceOverlay.MaterialComponents.BottomSheet</item>
+        <item name="android:maxWidth" tools:ignore="PrivateResource">@dimen/material_bottom_sheet_max_width</item>
+
+    </style>
+
+    <style name="FabParent">
+        <item name="borderWidth">0dp</item>
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+    </style>
+
+    <style name="MusicProgressSliderParent">
+        <item name="android:progressDrawable">@android:color/transparent</item>
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:thumb">@drawable/slider_thumb</item>
+    </style>
+
+    <!-- content description is necessary to find the overflow button later in the layout-->
+    <style name="Widget.ActionButton.Overflow" parent="Widget.AppCompat.ActionButton.Overflow">
+        <item name="android:contentDescription">@string/abc_action_menu_overflow_description</item>
+    </style>
+</resources>

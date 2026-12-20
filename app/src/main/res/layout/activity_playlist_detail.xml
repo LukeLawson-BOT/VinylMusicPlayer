@@ -1,0 +1,102 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:transitionGroup="true"
+    tools:ignore="UnusedAttribute">
+
+    <!-- for getSwipeableContainerView() -->
+    <com.poupa.vinylmusicplayer.views.TouchInterceptFrameLayout
+        android:id="@+id/touch_intercept_framelayout"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent">
+
+        <LinearLayout
+            android:id="@+id/playlist_page"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:orientation="vertical">
+
+            <include layout="@layout/status_bar" />
+
+            <FrameLayout
+                android:layout_width="match_parent"
+                android:layout_height="?android:attr/actionBarSize"
+                android:background="@android:color/transparent"
+                android:elevation="@dimen/toolbar_elevation"
+                tools:ignore="UnusedAttribute">
+
+                <androidx.appcompat.widget.Toolbar
+                    android:id="@+id/toolbar"
+                    style="@style/Toolbar"
+                    android:background="@android:color/transparent">
+
+                    <com.poupa.vinylmusicplayer.views.TouchInterceptHorizontalScrollView
+                        android:id="@+id/title_scrollview"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content">
+
+                        <com.poupa.vinylmusicplayer.views.AutoTruncateTextView
+                            android:id="@+id/title"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            style="@style/TextAppearance.AppCompat.Widget.ActionBar.Title" />
+                    </com.poupa.vinylmusicplayer.views.TouchInterceptHorizontalScrollView>
+                </androidx.appcompat.widget.Toolbar>
+            </FrameLayout>
+
+            <androidx.coordinatorlayout.widget.CoordinatorLayout
+                android:id="@+id/playlist_content"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent">
+
+                <com.google.android.material.appbar.AppBarLayout
+                    android:id="@+id/cover_bar"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="@android:color/transparent"
+                    android:stateListAnimator="@null"
+                    app:elevation="0dp">
+
+                    <FrameLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        app:layout_scrollFlags="scroll">
+                        <ImageView
+                            android:id="@+id/playlist_cover"
+                            android:layout_width="224dp"
+                            android:layout_height="224dp"
+                            android:layout_gravity="center"
+                            android:layout_margin="20dp"
+                            android:contentDescription="@string/choose_playlist_cover"
+                            android:focusable="true"
+                            android:scaleType="centerCrop" />
+                    </FrameLayout>
+                </com.google.android.material.appbar.AppBarLayout>
+
+                <com.simplecityapps.recyclerview_fastscroll.views.FastScrollRecyclerView
+                    android:id="@+id/recycler_view"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:clipToPadding="false"
+                    android:scrollbars="none"
+                    app:layout_behavior="@string/appbar_scrolling_view_behavior" />
+
+                <TextView
+                    android:id="@android:id/empty"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center"
+                    android:text="@string/playlist_empty_text"
+                    android:textColor="?android:textColorSecondary"
+                    android:textSize="@dimen/empty_text_size"
+                    android:visibility="gone"
+                    app:layout_behavior="@string/appbar_scrolling_view_behavior" />
+            </androidx.coordinatorlayout.widget.CoordinatorLayout>
+        </LinearLayout>
+
+    </com.poupa.vinylmusicplayer.views.TouchInterceptFrameLayout>
+
+</FrameLayout>

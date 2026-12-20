@@ -1,0 +1,31 @@
+<resources>
+    <string name="nav_browse">Browse</string>
+    <color name="library_green">#1ED760</color>
+    <color name="library_surface">#121212</color>
+    <style name="LibraryHeading" parent="TextAppearance.AppCompat.Title">
+        <item name="android:textSize">26sp</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+    <style name="BrowseLabel" parent="TextAppearance.AppCompat.Body1">
+        <item name="textAllCaps">false</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+    <string name="choose_playlist_cover">Choose playlist image</string>
+    <string name="reset_playlist_cover">Use album artwork</string>
+    <string name="playlist_cover_error">Couldn’t save playlist image</string>
+    <item type="id" name="cover_request" />
+    <item type="id" name="cover_work" />
+    <string name="lyrics_missing">No lyrics available for this track</string>
+    <string name="lyrics_loading">Loading lyrics…</string>
+    <string name="show_artwork">Artwork</string>
+    <string name="manual_queue">Added to queue</string>
+    <string name="remaining_queue">Up next</string>
+    <string name="queue_none">No upcoming songs</string>
+    <string name="reorder_track">Drag to reorder</string>
+    <string name="queue_help">Drag to reorder · Swipe to remove</string>
+    <string name="crossfade_title">Crossfade</string>
+    <string name="crossfade_summary">Seconds of overlap between tracks. Set to 0 to turn off.</string>
+    <string name="stats_title">Listening statistics</string>
+    <string name="stats_hint">Listening time, plays, skips and history on this device</string>
+    <string name="stats_empty">Play a song to start your listening history.</string>
+</resources>
