@@ -1,5 +1,21 @@
 # Vinyl Music Player
 
+This custom Android version is based on [Vinyl Music Player](https://github.com/VinylMusicPlayer/VinylMusicPlayer). It opens on Playlists and includes persistent playback controls, custom playlist art, timed lyrics, an editable queue, crossfade and local listening statistics.
+
+## Run this version
+
+Open the folder containing **settings.gradle** in Android Studio. Use JDK 17, Android SDK 34 and the **fdroidDebug** build variant. On Windows, run **gradlew.bat :app:assembleFdroidDebug** to build an APK. Signing keys and device-specific configuration stay outside the repository.
+
+Open **☰ → Statistics** for song, artist and album rankings. Week means the last seven days. Month and year roll back one calendar month or year from now. The date filter uses each play’s start time. Starts count as plays, including skipped tracks. Listening time adds the time heard for each track, so overlapping tracks count separately during crossfade. Tap a song for its history.
+
+## FLAC converter
+
+[FLAC to MP3](tools/flac_to_mp3.py) requires Python 3.10 or later with Tk and an FFmpeg build with libmp3lame on PATH. Windows users can double-click **FLAC to MP3.cmd** in the tools folder. Choose files or a folder. The default V0 preset uses high-quality variable bitrate. V2 usually makes smaller files. MP3 is lossy, so keep the original FLAC files.
+
+## Original project information
+
+The distribution links below refer to the upstream app.
+
 [![License: GPL v3](https://img.shields.io/badge/License-GPL%20v3-blue.svg)](https://github.com/VinylMusicPlayer/VinylMusicPlayer/blob/master/LICENSE.txt)
 
 [![GithubActions CI](https://github.com/VinylMusicPlayer/VinylMusicPlayer/actions/workflows/ci.yml/badge.svg)](https://github.com/VinylMusicPlayer/VinylMusicPlayer/actions/workflows/ci.yml)

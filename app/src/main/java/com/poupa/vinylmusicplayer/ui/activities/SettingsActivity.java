@@ -197,10 +197,6 @@ public class SettingsActivity extends com.poupa.vinylmusicplayer.ui.activities.b
             addPreferencesFromResource(R.xml.pref_now_playing_screen);
             addPreferencesFromResource(R.xml.pref_images);
             addPreferencesFromResource(R.xml.pref_audio);
-            findPreference("listening_stats").setOnPreferenceClickListener(pref -> {
-                com.poupa.vinylmusicplayer.service.ListeningStats.show(requireActivity());
-                return true;
-            });
             addPreferencesFromResource(R.xml.pref_playlists);
             addPreferencesFromResource(R.xml.pref_migrating);
             addPreferencesFromResource(R.xml.pref_development);

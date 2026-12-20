@@ -203,6 +203,8 @@ public class MainActivity extends AbsSlidingMusicPanelActivity implements Palett
                         .positiveText(R.string.reset_discography)
                         .negativeText(android.R.string.cancel)
                         .show();
+            } else if (itemId == R.id.nav_statistics) {
+                startActivity(new Intent(this, StatisticsActivity.class));
             } else if (itemId == R.id.nav_settings) {
                 new Handler().postDelayed(() -> startActivity(new Intent(MainActivity.this, SettingsActivity.class)), 200);
             } else if (itemId == R.id.nav_about) {

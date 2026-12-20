@@ -14,12 +14,6 @@
             app:showSeekBarValue="true"
             app:seekBarIncrement="1" />
 
-        <androidx.preference.Preference
-            android:key="listening_stats"
-            android:title="@string/stats_title"
-            android:summary="@string/stats_hint"
-            app:iconSpaceReserved="false" />
-
         <com.kabouzeid.appthemehelper.common.prefs.supportv7.ATESwitchPreference
             app:iconSpaceReserved="false"
             android:defaultValue="true"

@@ -19,6 +19,10 @@ import com.poupa.vinylmusicplayer.model.Song;
 
 import java.text.DateFormat;
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Map;
+import java.util.List;
 import java.util.Date;
 import java.util.Locale;
 import java.util.UUID;
@@ -35,14 +39,21 @@ public final class ListeningStats {
     }
 
     private static final class Store extends SQLiteOpenHelper {
-        Store(Context context) { super(context, "listening.db", null, 1); }
+        Store(Context context) { super(context, "listening.db", null, 2); }
         @Override public void onCreate(SQLiteDatabase db) {
             db.execSQL("CREATE TABLE plays (session TEXT PRIMARY KEY, track INTEGER, title TEXT, " +
                     "artist TEXT, album TEXT, started INTEGER, listened INTEGER, position INTEGER, " +
-                    "duration INTEGER, seeks INTEGER, outcome TEXT)");
+                    "duration INTEGER, seeks INTEGER, outcome TEXT, credits TEXT, album_credit TEXT)");
             db.execSQL("CREATE INDEX track_history ON plays(track,started)");
+            db.execSQL("CREATE INDEX play_dates ON plays(started)");
         }
-        @Override public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {}
+        @Override public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {
+            if (oldVersion < 2) {
+                db.execSQL("ALTER TABLE plays ADD COLUMN credits TEXT");
+                db.execSQL("ALTER TABLE plays ADD COLUMN album_credit TEXT");
+                db.execSQL("CREATE INDEX play_dates ON plays(started)");
+            }
+        }
     }
 
     private final Store db;
@@ -63,6 +74,8 @@ public final class ListeningStats {
             values.put("title", song.getTitle());
             values.put("artist", TextUtils.join(", ", song.getArtistNames()));
             values.put("album", song.albumName);
+            values.put("credits", TextUtils.join("\u001f", song.artistNames));
+            values.put("album_credit", TextUtils.join(", ", song.albumArtistNames));
             values.put("duration", song.duration);
             values.put("started", System.currentTimeMillis());
         }
@@ -130,49 +143,108 @@ public final class ListeningStats {
         endTail(false);
     }
 
-    public static void show(Activity activity) {
-        showRows(activity, null, activity.getString(R.string.stats_title));
+    public static final class Entry {
+        public final long track;
+        public final String title, subtitle;
+        public long listened;
+        public int plays, skips;
+
+        Entry(long track, String title, String subtitle) {
+            this.track = track;
+            this.title = title;
+            this.subtitle = subtitle;
+        }
     }
 
-    private static void showRows(Activity activity, Long track, String title) {
+    public static final class Report {
+        public long listened;
+        public int plays, skips;
+        public final List<Entry> ranking = new ArrayList<>();
+    }
+
+    public interface Callback { void loaded(Report report); }
+
+    private static String label(String value, String fallback) {
+        return TextUtils.isEmpty(value) || "<unknown>".equals(value) ? fallback : value;
+    }
+
+    public static void load(Activity activity, long since, int category, Callback callback) {
+        Store source = database(activity);
+        String unknownArtist = activity.getString(R.string.stats_no_artist);
+        String unknownAlbum = activity.getString(R.string.stats_no_album);
+        IO.execute(() -> {
+            Report report = new Report();
+            Map<String, Entry> entries = new HashMap<>();
+            String sql = "SELECT track,title,artist,album,listened,outcome,credits,album_credit " +
+                    "FROM plays WHERE started>=? ORDER BY started DESC";
+            try (Cursor c = source.getReadableDatabase().rawQuery(sql, new String[]{Long.toString(since)})) {
+                while (c.moveToNext()) {
+                    long id = c.getLong(0);
+                    String artist = label(c.getString(2), unknownArtist);
+                    long heard = c.getLong(4);
+                    int skipped = "skipped".equals(c.getString(5)) ? 1 : 0;
+                    report.listened += heard;
+                    report.plays++;
+                    report.skips += skipped;
+                    if (category == 1) {
+                        String credits = c.getString(6);
+                        String[] artists = TextUtils.isEmpty(credits) ? artist.split(", ") : credits.split("\u001f");
+                        HashSet<String> seen = new HashSet<>();
+                        for (String name : artists) {
+                            String key = name.trim().toLowerCase(Locale.ROOT);
+                            if (seen.add(key)) count(entries, key, id, name.trim(), "", heard, skipped);
+                        }
+                    } else if (category == 2) {
+                        String album = label(c.getString(3), unknownAlbum);
+                        String credit = label(c.getString(7), artist);
+                        count(entries, (album + "\u001f" + credit).toLowerCase(Locale.ROOT),
+                                id, album, credit, heard, skipped);
+                    } else {
+                        count(entries, Long.toString(id), id, c.getString(1), artist, heard, skipped);
+                    }
+                }
+            }
+            report.ranking.addAll(entries.values());
+            report.ranking.sort((a, b) -> {
+                int result = Integer.compare(b.plays, a.plays);
+                if (result == 0) result = Long.compare(b.listened, a.listened);
+                return result == 0 ? a.title.compareToIgnoreCase(b.title) : result;
+            });
+            activity.runOnUiThread(() -> {
+                if (!activity.isFinishing() && !activity.isDestroyed()) callback.loaded(report);
+            });
+        });
+    }
+
+    private static void count(Map<String, Entry> entries, String key, long id, String title,
+                              String subtitle, long heard, int skips) {
+        Entry entry = entries.computeIfAbsent(key, k -> new Entry(id, title, subtitle));
+        entry.plays++;
+        entry.listened += heard;
+        entry.skips += skips;
+    }
+
+    public static void history(Activity activity, Entry entry, long since) {
         Store source = database(activity);
         IO.execute(() -> {
             ArrayList<String> labels = new ArrayList<>();
-            ArrayList<Long> ids = new ArrayList<>();
-            SQLiteDatabase db = source.getReadableDatabase();
-            String sql = track == null
-                    ? "SELECT track,title,artist,count(*),sum(listened),sum(outcome='skipped')," +
-                      "sum(outcome='completed'),max(started) FROM plays GROUP BY track ORDER BY sum(listened) DESC"
-                    : "SELECT started,listened,outcome,position,seeks FROM plays WHERE track=? ORDER BY started DESC";
+            String sql = "SELECT started,listened,outcome,position,seeks FROM plays " +
+                    "WHERE track=? AND started>=? ORDER BY started DESC";
             DateFormat date = DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT);
-            try (Cursor c = db.rawQuery(sql, track == null ? null : new String[]{track.toString()})) {
+            try (Cursor c = source.getReadableDatabase().rawQuery(sql,
+                    new String[]{Long.toString(entry.track), Long.toString(since)})) {
                 while (c.moveToNext()) {
-                    if (track == null) {
-                        ids.add(c.getLong(0));
-                        labels.add(String.format(Locale.getDefault(),
-                                "%s · %s%n%s listened · Plays %d%nSkips %d · Completed %d%nLast played %s",
-                                c.getString(1), c.getString(2), time(c.getLong(4)), c.getInt(3),
-                                c.getInt(5), c.getInt(6), date.format(new Date(c.getLong(7)))));
-                    } else {
-                        labels.add(String.format(Locale.getDefault(), "%s · %s%n%s listened · Seeks %d%nPosition %s",
-                                date.format(new Date(c.getLong(0))), c.getString(2),
-                                time(c.getLong(1)), c.getInt(4), time(c.getLong(3))));
-                    }
+                    labels.add(String.format(Locale.getDefault(), "%s · %s%n%s listened · Seeks %d%nPosition %s",
+                            date.format(new Date(c.getLong(0))), c.getString(2),
+                            time(c.getLong(1)), c.getInt(4), time(c.getLong(3))));
                 }
             }
             activity.runOnUiThread(() -> {
                 if (activity.isFinishing() || activity.isDestroyed()) return;
-                AlertDialog.Builder dialog = new AlertDialog.Builder(activity).setTitle(title)
-                        .setPositiveButton(android.R.string.ok, null);
-                if (labels.isEmpty()) dialog.setMessage(R.string.stats_empty);
-                else {
-                    ListView list = new ListView(activity);
-                    list.setAdapter(new ArrayAdapter<>(activity, R.layout.listening_stat, labels));
-                    if (track == null) list.setOnItemClickListener((parent, view, index, id) ->
-                            showRows(activity, ids.get(index), labels.get(index).split("\n")[0]));
-                    dialog.setView(list);
-                }
-                dialog.show();
+                ListView list = new ListView(activity);
+                list.setAdapter(new ArrayAdapter<>(activity, R.layout.listening_stat, labels));
+                new AlertDialog.Builder(activity).setTitle(entry.title).setView(list)
+                        .setPositiveButton(android.R.string.ok, null).show();
             });
         });
     }

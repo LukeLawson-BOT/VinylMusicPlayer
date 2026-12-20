@@ -1,0 +1,54 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:paddingLeft="14dp" android:paddingRight="14dp" android:orientation="vertical">
+    <com.google.android.material.tabs.TabLayout android:id="@+id/period"
+        android:layout_width="match_parent" android:layout_height="48dp"
+        android:background="@android:color/transparent" app:tabMode="fixed"
+        app:tabGravity="fill" app:tabPaddingStart="0dp" app:tabPaddingEnd="0dp"
+        app:tabTextAppearance="@style/BrowseLabel" app:tabIndicatorColor="@color/library_green"
+        app:tabSelectedTextColor="#FFFFFF" app:tabTextColor="#B3B3B3" />
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_marginTop="18dp" android:paddingTop="22dp" android:paddingBottom="22dp"
+        android:background="@drawable/stats_summary" android:orientation="horizontal">
+        <LinearLayout android:layout_width="0dp" android:layout_weight="1.55"
+            android:layout_height="wrap_content" android:gravity="center" android:orientation="vertical">
+            <TextView android:id="@+id/total_duration" android:layout_width="wrap_content"
+                android:layout_height="wrap_content" android:textColor="#FFFFFF" android:textStyle="bold"
+                android:textSize="21sp" android:gravity="center" />
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:layout_marginTop="5dp" android:text="@string/stats_duration"
+                android:textSize="13sp" android:textColor="#C5E5D3" />
+        </LinearLayout>
+        <LinearLayout android:layout_width="0dp" android:layout_weight="1"
+            android:layout_height="wrap_content" android:gravity="center" android:orientation="vertical">
+            <TextView android:id="@+id/total_plays" android:layout_width="wrap_content"
+                android:layout_height="wrap_content" android:textColor="#FFFFFF" android:textStyle="bold"
+                android:textSize="21sp" android:gravity="center" />
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:layout_marginTop="5dp" android:text="@string/stats_plays"
+                android:textSize="13sp" android:textColor="#C5E5D3" />
+        </LinearLayout>
+        <LinearLayout android:layout_width="0dp" android:layout_weight="1"
+            android:layout_height="wrap_content" android:gravity="center" android:orientation="vertical">
+            <TextView android:id="@+id/total_skips" android:layout_width="wrap_content"
+                android:layout_height="wrap_content" android:textColor="#FFFFFF" android:textStyle="bold"
+                android:textSize="21sp" android:gravity="center" />
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:layout_marginTop="5dp" android:text="@string/stats_skips"
+                android:textSize="13sp" android:textColor="#C5E5D3" />
+        </LinearLayout>
+    </LinearLayout>
+    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:layout_marginTop="24dp" android:textSize="22sp" android:textStyle="bold"
+        android:textColor="#FFFFFF" android:text="@string/stats_rank" />
+    <com.google.android.material.tabs.TabLayout android:id="@+id/category"
+        android:layout_width="match_parent" android:layout_height="48dp"
+        android:background="@android:color/transparent" app:tabMode="fixed"
+        app:tabGravity="fill" app:tabPaddingStart="0dp" app:tabPaddingEnd="0dp"
+        app:tabTextAppearance="@style/BrowseLabel" app:tabIndicatorColor="@color/library_green"
+        app:tabSelectedTextColor="#FFFFFF" app:tabTextColor="#B3B3B3" />
+    <TextView android:id="@+id/no_plays" android:layout_width="match_parent"
+        android:layout_height="wrap_content" android:padding="32dp" android:gravity="center"
+        android:visibility="gone" android:textColor="#B3B3B3" android:text="@string/stats_no_plays" />
+</LinearLayout>

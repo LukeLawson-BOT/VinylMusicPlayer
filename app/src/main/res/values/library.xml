@@ -28,4 +28,17 @@
     <string name="stats_title">Listening statistics</string>
     <string name="stats_hint">Listening time, plays, skips and history on this device</string>
     <string name="stats_empty">Play a song to start your listening history.</string>
+    <string name="statistics_page">Statistics</string>
+    <string name="stats_all">All time</string>
+    <string name="stats_duration">Listening time</string>
+    <string name="stats_plays">Plays</string>
+    <string name="stats_skips">Skips</string>
+    <string name="stats_rank">Most played</string>
+    <string name="stats_no_plays">No plays in this period</string>
+    <string name="stats_no_artist">Unknown artist</string>
+    <string name="stats_no_album">Unknown album</string>
+    <plurals name="stats_count">
+        <item quantity="one">%d play</item>
+        <item quantity="other">%d plays</item>
+    </plurals>
 </resources>
