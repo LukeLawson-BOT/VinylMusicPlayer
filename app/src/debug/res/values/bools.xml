@@ -1,0 +1,3 @@
+<resources>
+    <bool name="debug_log_viewer_enabled">true</bool>
+</resources>

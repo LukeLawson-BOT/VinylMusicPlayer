@@ -4,7 +4,7 @@ import android.app.Dialog;
 import android.content.Context;
 import android.os.Build;
 import android.os.Bundle;
-import android.util.Log;
+import com.poupa.vinylmusicplayer.util.DebugLog;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.widget.EditText;
@@ -37,7 +37,7 @@ public class ExportSettingsPreferenceDialog extends DialogFragment {
     public Dialog onCreateDialog(final Bundle savedInstanceState) {
         final Context context = requireContext();
         final String filename = getExportSettingsFilename();
-        Log.i(ExportSettingsPreferenceDialog.class.getName(), filename);
+        DebugLog.i(ExportSettingsPreferenceDialog.class.getName(), filename);
         final LayoutInflater inflater = getLayoutInflater();
         final View view = inflater.inflate(R.layout.preference_dialog_export_settings, null);
         final EditText editText = (EditText)view.findViewById(R.id.ed_export_settings_filename);

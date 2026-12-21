@@ -13,7 +13,7 @@ import android.os.Environment;
 import android.os.IBinder;
 import android.provider.DocumentsContract;
 import android.text.TextUtils;
-import android.util.Log;
+import com.poupa.vinylmusicplayer.util.DebugLog;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -188,6 +188,8 @@ public class MusicPlayerRemote {
      * Async
      */
     public static void openQueue(@NonNull final Collection<? extends Song> queue, final int startPosition, final boolean startPlaying) {
+        DebugLog.i(TAG, "Opening queue with " + queue.size() + " tracks at position " + startPosition
+                + "; startPlaying=" + startPlaying);
         if (!tryToHandleOpenPlayingQueue(queue, startPosition, startPlaying) && musicService != null) {
             if (!PreferenceUtil.getInstance().rememberShuffle()) {
                 setShuffleMode(MusicService.SHUFFLE_MODE_NONE);
@@ -507,7 +509,7 @@ public class MusicPlayerRemote {
             if (!song.equals(Song.EMPTY_SONG)) {
                 openQueue(new ArrayList<>(List.of(song)), 0, true);
             } else {
-                Log.e(TAG, "No song found for URI: " + uri);
+                DebugLog.e(TAG, "No song found for URI: " + uri);
             }
         }
     }
@@ -529,7 +531,7 @@ public class MusicPlayerRemote {
                 return cursor.getString(column_index);
             }
         } catch (Exception e) {
-            Log.e(TAG, e.getMessage());
+            DebugLog.e(TAG, e.getMessage());
         } finally {
             if (cursor != null)
                 cursor.close();

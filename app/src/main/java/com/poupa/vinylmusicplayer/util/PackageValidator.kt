@@ -26,7 +26,7 @@ import android.content.res.XmlResourceParser
 import android.os.Process
 import android.support.v4.media.session.MediaSessionCompat
 import android.util.Base64
-import android.util.Log
+import com.poupa.vinylmusicplayer.util.DebugLog
 import androidx.annotation.XmlRes
 import androidx.core.app.NotificationManagerCompat
 import androidx.media.MediaBrowserServiceCompat
@@ -154,7 +154,7 @@ class PackageValidator(context: Context, @XmlRes xmlResId: Int) {
      */
     private fun logUnknownCaller(callerPackageInfo: CallerPackageInfo) {
         if (BuildConfig.DEBUG && callerPackageInfo.signature != null) {
-            Log.i(TAG, "PackageValidator call" + callerPackageInfo.name + callerPackageInfo.packageName + callerPackageInfo.signature)
+            DebugLog.i(TAG, "PackageValidator call" + callerPackageInfo.name + callerPackageInfo.packageName + callerPackageInfo.signature)
         }
     }
 
@@ -243,9 +243,9 @@ class PackageValidator(context: Context, @XmlRes xmlResId: Int) {
                 eventType = parser.next()
             }
         } catch (xmlException: XmlPullParserException) {
-            Log.e(TAG, "Could not read allowed callers from XML.", xmlException)
+            DebugLog.e(TAG, "Could not read allowed callers from XML.", xmlException)
         } catch (ioException: IOException) {
-            Log.e(TAG, "Could not read allowed callers from XML.", ioException)
+            DebugLog.e(TAG, "Could not read allowed callers from XML.", ioException)
         }
 
         return certificateWhitelist
@@ -308,7 +308,7 @@ class PackageValidator(context: Context, @XmlRes xmlResId: Int) {
         try {
             md = MessageDigest.getInstance("SHA256")
         } catch (noSuchAlgorithmException: NoSuchAlgorithmException) {
-            Log.e(TAG, "No such algorithm: $noSuchAlgorithmException")
+            DebugLog.e(TAG, "No such algorithm: $noSuchAlgorithmException")
             throw RuntimeException("Could not find SHA256 hash algorithm", noSuchAlgorithmException)
         }
         md.update(certificate)

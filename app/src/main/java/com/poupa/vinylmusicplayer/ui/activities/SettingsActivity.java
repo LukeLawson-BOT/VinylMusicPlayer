@@ -33,6 +33,7 @@ import com.kabouzeid.appthemehelper.common.prefs.supportv7.ATEColorPreference;
 import com.kabouzeid.appthemehelper.common.prefs.supportv7.ATEPreferenceFragmentCompat;
 import com.kabouzeid.appthemehelper.util.ColorUtil;
 import com.poupa.vinylmusicplayer.R;
+import com.poupa.vinylmusicplayer.BuildConfig;
 import com.poupa.vinylmusicplayer.appshortcuts.DynamicShortcutManager;
 import com.poupa.vinylmusicplayer.databinding.ActivityPreferencesBinding;
 import com.poupa.vinylmusicplayer.dialogs.BottomSheetDialog.BottomSheetDialogWithButtons;
@@ -200,6 +201,15 @@ public class SettingsActivity extends com.poupa.vinylmusicplayer.ui.activities.b
             addPreferencesFromResource(R.xml.pref_playlists);
             addPreferencesFromResource(R.xml.pref_migrating);
             addPreferencesFromResource(R.xml.pref_development);
+
+            Preference debugLogs = findPreference("debug_logs");
+            if (debugLogs != null) {
+                debugLogs.setVisible(BuildConfig.DEBUG);
+                debugLogs.setOnPreferenceClickListener(preference -> {
+                    startActivity(new android.content.Intent(requireContext(), DebugLogActivity.class));
+                    return true;
+                });
+            }
 
             // set summary for whitelist, in order to indicate start directory
             final String strSummaryWhitelist = getString(R.string.pref_summary_whitelist);

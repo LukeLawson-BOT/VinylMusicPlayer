@@ -18,7 +18,7 @@ package com.poupa.vinylmusicplayer.misc;
 
 import android.os.Bundle;
 import android.os.Parcelable;
-import android.util.Log;
+import com.poupa.vinylmusicplayer.util.DebugLog;
 import android.view.View;
 import android.view.ViewGroup;
 
@@ -94,7 +94,7 @@ public abstract class CustomFragmentStatePagerAdapter extends PagerAdapter {
         }
 
         Fragment fragment = getItem(position);
-        if (DEBUG) Log.v(TAG, "Adding item #" + position + ": f=" + fragment);
+        if (DEBUG) DebugLog.v(TAG, "Adding item #" + position + ": f=" + fragment);
         if (mSavedState.size() > position) {
             Fragment.SavedState fss = mSavedState.get(position);
             if (fss != null) {
@@ -119,7 +119,7 @@ public abstract class CustomFragmentStatePagerAdapter extends PagerAdapter {
         if (mCurTransaction == null) {
             mCurTransaction = mFragmentManager.beginTransaction();
         }
-        if (DEBUG) Log.v(TAG, "Removing item #" + position + ": f=" + object
+        if (DEBUG) DebugLog.v(TAG, "Removing item #" + position + ": f=" + object
                 + " v=" + ((Fragment) object).getView());
         while (mSavedState.size() <= position) {
             mSavedState.add(null);
@@ -205,7 +205,7 @@ public abstract class CustomFragmentStatePagerAdapter extends PagerAdapter {
                         f.setMenuVisibility(false);
                         mFragments.set(index, f);
                     } else {
-                        Log.w(TAG, "Bad fragment at key " + key);
+                        DebugLog.w(TAG, "Bad fragment at key " + key);
                     }
                 }
             }

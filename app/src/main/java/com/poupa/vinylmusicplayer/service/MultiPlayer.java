@@ -9,7 +9,7 @@ import android.media.audiofx.DynamicsProcessing;
 import android.net.Uri;
 import android.os.Build;
 import android.os.PowerManager;
-import android.util.Log;
+import com.poupa.vinylmusicplayer.util.DebugLog;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -76,7 +76,7 @@ public class MultiPlayer implements Playback, MediaPlayer.OnErrorListener, Media
             try {
                 nativeFade = new NativeCrossfade(mCurrentMediaPlayer, mNextMediaPlayer, remaining);
             } catch (RuntimeException failure) {
-                Log.w(TAG, "Using software crossfade", failure);
+                DebugLog.w(TAG, "Using software crossfade", failure);
             }
         }
         try {
@@ -89,12 +89,12 @@ public class MultiPlayer implements Playback, MediaPlayer.OnErrorListener, Media
                 } catch (RuntimeException failure) {
                     mNextMediaPlayer.setVolume(0f, 0f);
                     closeShapers();
-                    Log.w(TAG, "Using software crossfade", failure);
+                    DebugLog.w(TAG, "Using software crossfade", failure);
                 }
             }
         } catch (IllegalStateException failure) {
             closeShapers();
-            Log.w(TAG, "Could not start incoming track", failure);
+            DebugLog.w(TAG, "Could not start incoming track", failure);
             setNextDataSource(null);
             return false;
         }
@@ -220,7 +220,7 @@ public class MultiPlayer implements Playback, MediaPlayer.OnErrorListener, Media
                         linkedNext = true;
                     }
                 } catch (@NonNull IllegalArgumentException | IllegalStateException e) {
-                    Log.e(TAG, "setNextDataSource: setNextMediaPlayer()", e);
+                    DebugLog.e(TAG, "setNextDataSource: setNextMediaPlayer()", e);
                     if (mNextMediaPlayer != null) {
                         mNextMediaPlayer.release();
                         mNextMediaPlayer = null;
