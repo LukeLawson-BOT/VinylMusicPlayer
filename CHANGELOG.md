@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Other Changes
+
+* Add a manually triggered GitHub Actions workflow to build and upload the fdroidDebug APK.
+
 ## [1.11.0] - 2024-08-18
 
 ### Features
