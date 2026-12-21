@@ -343,7 +343,7 @@ public class ArtistDetailActivity
 
         layoutBinding.title.setText(artist.getName());
         header.views.heading.setText(artist.getName());
-        header.views.summary.setText(MusicUtil.buildInfoString(
+        header.views.playbackRow.summary.setText(MusicUtil.buildInfoString(
                 MusicUtil.getAlbumCountString(this, artist.getAlbumCount()),
                 MusicUtil.getSongCountString(this, artist.getSongCount()),
                 MusicUtil.getReadableDurationString(MusicUtil.getTotalDuration(artist.getSongs()))));

@@ -1,6 +1,10 @@
 package com.poupa.vinylmusicplayer.dialogs;
 
 import android.app.Dialog;
+import android.content.ClipData;
+import android.content.ClipboardManager;
+import android.content.Context;
+import com.poupa.vinylmusicplayer.R;
 import android.os.Bundle;
 
 import androidx.annotation.NonNull;
@@ -25,10 +29,20 @@ public class LyricsDialog extends DialogFragment {
     @NonNull
     @Override
     public Dialog onCreateDialog(Bundle savedInstanceState) {
-        //noinspection ConstantConditions
-        return new MaterialDialog.Builder(getActivity())
-                .title(getArguments().getString("title"))
-                .content(getArguments().getString("lyrics"))
+        String title = requireArguments().getString("title");
+        String text = requireArguments().getString("lyrics");
+        MaterialDialog dialog = new MaterialDialog.Builder(requireContext())
+                .title(title)
+                .content(text)
+                .positiveText(R.string.copy_all_lyrics)
+                .onPositive((d, which) -> {
+                    ClipboardManager clipboard = (ClipboardManager)
+                            requireContext().getSystemService(Context.CLIPBOARD_SERVICE);
+                    clipboard.setPrimaryClip(ClipData.newPlainText(title, text));
+                })
+                .negativeText(android.R.string.cancel)
                 .build();
+        dialog.getContentView().setTextIsSelectable(true);
+        return dialog;
     }
 }

@@ -1,70 +1,70 @@
 package com.poupa.vinylmusicplayer.model.lyrics;
 
+import java.util.Map;
+import java.util.TreeMap;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 class SynchronizedLyricsLRC extends AbsSynchronizedLyrics {
-    private static final Pattern LRC_LINE_PATTERN = Pattern.compile("((?:\\[.*?\\])+)(.*)");
-    private static final Pattern LRC_TIME_PATTERN = Pattern.compile("\\[(\\d+):(\\d{2}(?:\\.\\d+)?)\\]");
-    private static final Pattern LRC_ATTRIBUTE_PATTERN = Pattern.compile("\\[(\\D+):(.+)\\]");
+    private static final String CLOCK = "(\\d{1,5}):([0-5]\\d)(?:[.:](\\d+))?";
+    private static final Pattern LINE = Pattern.compile("\\[" + CLOCK + "\\]");
+    private static final Pattern WORD = Pattern.compile("<" + CLOCK + ">");
+    private static final Pattern VOICE = Pattern.compile("(?i)^\\s*(?:v\\d+|duet)\\s*:\\s*");
+    private static final Pattern OFFSET = Pattern.compile("(?i)^\\[offset:\\s*([+-]?\\d{1,8})\\s*\\]$");
 
-    private static final float LRC_SECONDS_TO_MS_MULTIPLIER = 1000f;
-    private static final int LRC_MINUTES_TO_MS_MULTIPLIER = 60000;
+    private static int millis(Matcher match) {
+        String fraction = match.group(3);
+        int ms = fraction == null ? 0 : Integer.parseInt((fraction + "000").substring(0, 3));
+        long time = Long.parseLong(match.group(1)) * 60000 + Integer.parseInt(match.group(2)) * 1000 + ms;
+        return time > Integer.MAX_VALUE ? -1 : (int) time;
+    }
 
-    @Override
-    public SynchronizedLyricsLRC parse(boolean check) {
-        if (this.parsed || this.data == null || this.data.isEmpty()) {
-            return this;
-        }
-
-        String[] lines = this.data.split("\r?\n");
-
-        for (String line : lines) {
-            line = line.trim();
-            if (line.isEmpty()) {
+    @Override public SynchronizedLyricsLRC parse(boolean check) {
+        if (parsed || data == null || data.isEmpty()) return this;
+        Map<Integer, String> ordered = new TreeMap<>();
+        for (String raw : data.split("\\r\\n?|\\n")) {
+            String line = raw.replace("\uFEFF", "").trim();
+            Matcher adjustment = OFFSET.matcher(line);
+            if (adjustment.matches()) {
+                offset = Integer.parseInt(adjustment.group(1));
                 continue;
             }
 
-            Matcher attrMatcher = SynchronizedLyricsLRC.LRC_ATTRIBUTE_PATTERN.matcher(line);
-            if (attrMatcher.find()) {
-                try {
-                    String attr = attrMatcher.group(1).toLowerCase().trim();
-                    String value = attrMatcher.group(2).toLowerCase().trim();
-                    if ("offset".equals(attr)) {
-                        this.offset = Integer.parseInt(value);
-                    }
-                } catch (Exception ex) {
-                    ex.printStackTrace();
-                }
+            line = VOICE.matcher(line).replaceFirst("");
+            Matcher stamp = LINE.matcher(line);
+            int end = 0;
+            while (stamp.region(end, line.length()).lookingAt()) {
+                end = stamp.end();
+                while (end < line.length() && Character.isWhitespace(line.charAt(end))) end++;
+            }
+            String body = VOICE.matcher(line.substring(end)).replaceFirst("");
+            Matcher word = WORD.matcher(body);
+            if (end == 0 && !word.find()) continue;
+            // Keep the original spacing between syllables and punctuation.
+            String text = WORD.matcher(body).replaceAll("").trim().replaceAll("[ \\t]{2,}", " ");
+            if (end > 0) {
+                // Repeated square tags mark multiple performances of the same line.
+                stamp.reset().region(0, end);
+                while (stamp.find()) add(ordered, millis(stamp), text);
             } else {
-                Matcher matcher = SynchronizedLyricsLRC.LRC_LINE_PATTERN.matcher(line);
-                if (matcher.find()) {
-                    String time = matcher.group(1);
-                    String text = matcher.group(2);
-
-                    Matcher timeMatcher = SynchronizedLyricsLRC.LRC_TIME_PATTERN.matcher(time);
-                    while (timeMatcher.find()) {
-                        int m = 0;
-                        float s = 0f;
-                        try {
-                            m = Integer.parseInt(timeMatcher.group(1));
-                            s = Float.parseFloat(timeMatcher.group(2));
-                        } catch (NumberFormatException ex) {
-                            ex.printStackTrace();
-                        }
-                        int ms = (int) (s * LRC_SECONDS_TO_MS_MULTIPLIER) + m * LRC_MINUTES_TO_MS_MULTIPLIER;
-
-                        this.valid = true;
-                        if (check) return this;
-
-                        this.lines.append(ms, text);
-                    }
-                }
+                add(ordered, millis(word), text);
+            }
+            if (check && !ordered.isEmpty()) {
+                valid = true;
+                return this;
             }
         }
-
-        this.parsed = true;
-
+        times.addAll(ordered.keySet());
+        lines.addAll(ordered.values());
+        valid = !lines.isEmpty();
+        parsed = true;
         return this;
+    }
+
+    private static void add(Map<Integer, String> ordered, int time, String text) {
+        if (time < 0) return;
+        String old = ordered.get(time);
+        if (old == null || old.isEmpty()) ordered.put(time, text);
+        else if (!text.isEmpty() && !old.equals(text)) ordered.put(time, old + "\n" + text);
     }
 }

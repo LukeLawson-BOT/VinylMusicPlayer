@@ -118,8 +118,9 @@ public final class PlaylistCover {
             } catch (ExecutionException | RuntimeException unavailable) {
                 return;
             }
-            int color = listener == null ? 0 : Palette.from(result).generate()
-                    .getDominantColor(result.getPixel(size / 2, size / 2));
+            Palette palette = listener == null ? null : Palette.from(result).generate();
+            int color = palette == null ? 0 : palette.getVibrantColor(
+                    palette.getDarkVibrantColor(palette.getDominantColor(result.getPixel(size / 2, size / 2))));
             MAIN.post(() -> {
                 if (image.getTag(R.id.cover_request) != token) return;
                 image.setImageBitmap(result);

@@ -1,40 +1,30 @@
 package com.poupa.vinylmusicplayer.model.lyrics;
 
-import android.util.SparseArray;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 
 public abstract class AbsSynchronizedLyrics extends Lyrics {
     private static final int TIME_OFFSET_MS = 500; // time adjustment to display line before it actually starts
 
-    protected final SparseArray<String> lines = new SparseArray<>();
+    protected final List<Integer> times = new ArrayList<>();
+    protected final List<String> lines = new ArrayList<>();
     protected int offset = 0;
 
     public int lineCount() { return lines.size(); }
 
-    public int startMillis(int index) { return Math.max(0, lines.keyAt(index) - offset); }
+    public int startMillis(int index) { return Math.max(0, times.get(index) - offset); }
 
-    public String textAt(int index) { return lines.valueAt(index); }
+    public String textAt(int index) { return lines.get(index); }
 
     public int activeLine(int progress) {
-        int position = lines.indexOfKey(progress + offset);
+        int position = Collections.binarySearch(times, progress + offset);
         return position >= 0 ? position : (~position) - 1;
     }
 
     public String getLine(int time) {
-        time += offset + AbsSynchronizedLyrics.TIME_OFFSET_MS;
-
-        int lastLineTime = lines.keyAt(0);
-
-        for (int i = 0; i < lines.size(); i++) {
-            int lineTime = lines.keyAt(i);
-
-            if (time >= lineTime) {
-                lastLineTime = lineTime;
-            } else {
-                break;
-            }
-        }
-
-        return lines.get(lastLineTime);
+        if (lines.isEmpty()) return "";
+        return textAt(Math.max(0, activeLine(time + TIME_OFFSET_MS)));
     }
 
     public boolean isSynchronized() {
@@ -54,7 +44,7 @@ public abstract class AbsSynchronizedLyrics extends Lyrics {
             StringBuilder sb = new StringBuilder();
 
             for (int i = 0; i < lines.size(); i++) {
-                String line = lines.valueAt(i);
+                String line = lines.get(i);
                 sb.append(line).append("\r\n");
             }
 

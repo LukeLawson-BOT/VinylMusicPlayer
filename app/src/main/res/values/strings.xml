@@ -433,4 +433,9 @@
     <string name="import_failed">Could not read the playlist. Choose a UTF-8 CSV or M3U8 file.</string>
     <string name="import_no_matches">No matching songs found. Check that the songs are in your library.</string>
     <string name="import_summary">%1$s · Imported %2$d tracks · Skipped %3$d unmatched or ambiguous entries</string>
+    <string name="edit_song_metadata">Edit song metadata</string>
+    <string name="select_lyrics">Select and copy lyrics</string>
+    <string name="copy_all_lyrics">Copy all lyrics</string>
+    <string name="tag_read_failed">Could not read the song metadata.</string>
+    <string name="tag_write_failed">Could not save metadata. Check file access and try again.</string>
 </resources>

@@ -333,7 +333,7 @@ public class AlbumDetailActivity
         layoutBinding.title.setText(album.getTitle());
         header.views.artistText.setText(artistName);
         header.views.heading.setText(album.getTitle());
-        header.views.summary.setText(MusicUtil.buildInfoString(
+        header.views.playbackRow.summary.setText(MusicUtil.buildInfoString(
                 album.getYear() > 0 ? MusicUtil.getYearString(album.getYear()) : "",
                 MusicUtil.getSongCountString(this, album.getSongCount()),
                 MusicUtil.getReadableDurationString(MusicUtil.getTotalDuration(album.songs))));

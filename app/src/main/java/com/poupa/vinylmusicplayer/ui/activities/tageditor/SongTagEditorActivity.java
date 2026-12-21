@@ -29,7 +29,9 @@ public class SongTagEditorActivity extends AbsTagEditorActivity implements TextW
 
     EditText songTitle;
     EditText albumTitle;
+    private final Map<FieldKey, String> original = new EnumMap<>(FieldKey.class);
     EditText artist;
+    EditText albumArtist;
     EditText genre;
     EditText year;
     EditText trackNumber;
@@ -43,14 +45,20 @@ public class SongTagEditorActivity extends AbsTagEditorActivity implements TextW
         setNoImageMode();
 
         //noinspection ConstantConditions
-        getSupportActionBar().setTitle(R.string.action_tag_editor);
+        getSupportActionBar().setTitle(R.string.edit_song_metadata);
     }
 
     @Override
     protected void setUpViews() {
         super.setUpViews();
 
-        fillViewsWithFileTags();
+        if (!fillViewsWithFileTags()) {
+            android.widget.Toast.makeText(this, R.string.tag_read_failed, android.widget.Toast.LENGTH_LONG).show();
+            finish();
+            return;
+        }
+        original.putAll(fields());
+        albumArtist.addTextChangedListener(this);
         songTitle.addTextChangedListener(this);
         albumTitle.addTextChangedListener(this);
         artist.addTextChangedListener(this);
@@ -65,21 +73,24 @@ public class SongTagEditorActivity extends AbsTagEditorActivity implements TextW
         artist.setHorizontallyScrolling(true);
     }
 
-    private void fillViewsWithFileTags() {
+    private boolean fillViewsWithFileTags() {
         try (AutoCloseAudioFile audio = getAudioFile()) {
             if (audio != null) {
                 songTitle.setText(getSongTitle(audio.get()));
                 albumTitle.setText(getAlbumTitle(audio.get()));
+                albumArtist.setText(getAlbumArtistName(audio.get()));
                 artist.setText(getArtistName(audio.get()));
                 genre.setText(getGenreName(audio.get()));
                 year.setText(getSongYear(audio.get()));
                 trackNumber.setText(getTrackNumber(audio.get()));
                 discNumber.setText(getDiscNumber(audio.get()));
                 lyrics.setText(getLyrics(audio.get()));
+                return true;
             }
         } catch (Exception e) {
             OopsHandler.collectStackTrace(e);
         }
+        return false;
     }
 
     @Override
@@ -104,10 +115,21 @@ public class SongTagEditorActivity extends AbsTagEditorActivity implements TextW
 
     @Override
     protected void save() {
+        Map<FieldKey, String> changed = fields();
+        changed.entrySet().removeIf(entry -> entry.getValue().equals(original.get(entry.getKey())));
+        if (!changed.isEmpty()) writeValuesToFiles(changed, null);
+    }
+
+    void onTagsWritten(Map<FieldKey, String> saved) {
+        original.putAll(saved);
+    }
+
+    private Map<FieldKey, String> fields() {
         Map<FieldKey, String> fieldKeyValueMap = new EnumMap<>(FieldKey.class);
 
         fieldKeyValueMap.put(FieldKey.TITLE, songTitle.getText().toString());
         fieldKeyValueMap.put(FieldKey.ALBUM, albumTitle.getText().toString());
+        fieldKeyValueMap.put(FieldKey.ALBUM_ARTIST, albumArtist.getText().toString());
         fieldKeyValueMap.put(FieldKey.ARTIST, artist.getText().toString());
         fieldKeyValueMap.put(FieldKey.GENRE, genre.getText().toString());
         fieldKeyValueMap.put(FieldKey.YEAR, year.getText().toString());
@@ -115,7 +137,7 @@ public class SongTagEditorActivity extends AbsTagEditorActivity implements TextW
         fieldKeyValueMap.put(FieldKey.DISC_NO, discNumber.getText().toString());
         fieldKeyValueMap.put(FieldKey.LYRICS, lyrics.getText().toString());
 
-        writeValuesToFiles(fieldKeyValueMap, null);
+        return fieldKeyValueMap;
     }
 
     @Override
@@ -125,6 +147,7 @@ public class SongTagEditorActivity extends AbsTagEditorActivity implements TextW
 
         songTitle = binding.title1;
         albumTitle = binding.title2;
+        albumArtist = binding.albumArtist;
         artist = binding.artist;
         genre = binding.genre;
         year = binding.year;

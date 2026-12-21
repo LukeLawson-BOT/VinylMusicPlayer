@@ -174,8 +174,8 @@ public abstract class AbsTagEditorActivity extends com.poupa.vinylmusicplayer.ui
                         if (result.getResultCode() == Activity.RESULT_OK) {
                             setUpViews();
                         } else {
-                            showFab();
                             SafeToast.show(this, getString(R.string.access_not_granted));
+                            finish();
                         }
                     });
         }
@@ -431,6 +431,7 @@ public abstract class AbsTagEditorActivity extends com.poupa.vinylmusicplayer.ui
                 }
 
                 int counter = 0;
+                Collection<String> paths = new ArrayList<>();
                 for (Song song : info.songs) {
                     publishProgress(++counter, info.songs.size());
                     try (AutoCloseAudioFile audioFile = SAFUtil.loadReadWriteableAudioFile(activity.get(), song)) {
@@ -457,7 +458,7 @@ public abstract class AbsTagEditorActivity extends com.poupa.vinylmusicplayer.ui
                                         tag.setField(entry.getKey(), entry.getValue().trim());
                                     }
                                 } catch (Exception e) {
-                                    OopsHandler.collectStackTrace(e);
+                                    throw new IOException("Unable to set " + entry.getKey(), e);
                                 }
                             }
                         }
@@ -471,16 +472,12 @@ public abstract class AbsTagEditorActivity extends com.poupa.vinylmusicplayer.ui
                             }
                         }
 
-                        SAFUtil.write(activity.get(), audioFile, song);
+                        if (SAFUtil.write(activity.get(), audioFile, song)) paths.add(song.data);
                     } catch (@NonNull Exception | NoSuchMethodError | VerifyError e) {
                         OopsHandler.collectStackTrace(e);
                     }
                 }
 
-                Collection<String> paths = new ArrayList<>();
-                for (Song song : info.songs) {
-                    paths.add(song.data);
-                }
 
                 return paths.toArray(new String[0]);
             } catch (Exception e) {
@@ -502,8 +499,15 @@ public abstract class AbsTagEditorActivity extends com.poupa.vinylmusicplayer.ui
         }
 
         private void scan(String[] toBeScanned) {
-            if (toBeScanned == null) {
+            if (toBeScanned == null || toBeScanned.length == 0) {
+                if (activity.get() instanceof AbsTagEditorActivity editor) {
+                    editor.showFab();
+                    SafeToast.show(editor, editor.getString(R.string.tag_write_failed));
+                }
                 return;
+            }
+            if (activity.get() instanceof SongTagEditorActivity editor) {
+                editor.onTagsWritten(((AbsTagEditorActivity) editor).savedTags);
             }
             Discography.getInstance().removeSongByPath(toBeScanned);
 

@@ -118,8 +118,8 @@ SAFUtil {
         return null;
     }
 
-    public static void write(Context context, AutoCloseAudioFile audio, @NonNull final Song song) {
-        writeSAF(context, audio, song);
+    public static boolean write(Context context, AutoCloseAudioFile audio, @NonNull final Song song) {
+        return writeSAF(context, audio, song);
     }
 
     private static Uri getUriFromSong(@NonNull final Song song) {
@@ -196,26 +196,25 @@ SAFUtil {
         }
     }
 
-    private static void writeSAF(Context context, AutoCloseAudioFile tempAudio, @NonNull final Song song) {
-        if (context == null) {
-            return;
-        }
-
+    private static boolean writeSAF(Context context, AutoCloseAudioFile tempAudio, @NonNull final Song song) {
+        if (context == null) return false;
         Uri uri = getUriFromSong(song);
-
-        try (ParcelFileDescriptor pfd = context.getContentResolver().openFileDescriptor(uri, "rw")) {
-            // Save the in-memory tags to the backing file
+        try {
             tempAudio.get().commit();
-
-            // now read persisted data and write it to real FD provided by SAF
-            FileInputStream fis = new FileInputStream(tempAudio.get().getFile());
-            byte[] audioContent = FileUtil.readBytes(fis);
-            FileOutputStream fos = new FileOutputStream(pfd.getFileDescriptor());
-            fos.write(audioContent);
-            fos.close();
-        } catch (final Exception e) {
+            // The input is a tagged temporary copy. Stream it so large FLACs fit in memory.
+            try (FileInputStream input = new FileInputStream(tempAudio.get().getFile());
+                 ParcelFileDescriptor pfd = context.getContentResolver().openFileDescriptor(uri, "rw");
+                 FileOutputStream output = new ParcelFileDescriptor.AutoCloseOutputStream(pfd)) {
+                byte[] buffer = new byte[65536];
+                int count;
+                while ((count = input.read(buffer)) != -1) output.write(buffer, 0, count);
+                output.getChannel().truncate(input.getChannel().size());
+            }
+            return true;
+        } catch (Exception e) {
             OopsHandler.collectStackTrace(e);
             toast(context, String.format(context.getString(R.string.saf_write_failed), e.getLocalizedMessage()));
+            return false;
         }
     }
 

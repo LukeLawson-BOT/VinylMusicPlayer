@@ -31,7 +31,7 @@
         app:showAsAction="never" />
     <item
         android:id="@+id/action_tag_editor"
-        android:title="@string/action_tag_editor"
+        android:title="@string/edit_song_metadata"
         app:showAsAction="never" />
     <item
         android:id="@+id/action_details"

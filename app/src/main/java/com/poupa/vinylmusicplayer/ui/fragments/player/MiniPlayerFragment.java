@@ -85,8 +85,13 @@ public class MiniPlayerFragment extends AbsMusicServiceFragment implements Music
         });
     }
 
+    @Override public void onMediaStoreChanged() {
+        super.onMediaStoreChanged();
+        updateSongTitle();
+    }
+
     public Song displaySong() {
-        Song current = MusicPlayerRemote.getCurrentSong();
+        Song current = NowPlayingFragment.currentTrack();
         if (current.id != Song.EMPTY_SONG.id || !MusicPlayerRemote.getPlayingQueue().isEmpty()) return current;
         long id = requireContext().getSharedPreferences("playback", 0).getLong("lastSong", Song.EMPTY_SONG.id);
         return Discography.getInstance().getSong(id);
@@ -149,6 +154,7 @@ public class MiniPlayerFragment extends AbsMusicServiceFragment implements Music
     @Override
     public void onResume() {
         super.onResume();
+        updateSongTitle();
         progressViewUpdateHelper.start();
     }
 

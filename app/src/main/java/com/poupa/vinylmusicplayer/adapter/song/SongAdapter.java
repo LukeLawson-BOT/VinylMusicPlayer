@@ -17,6 +17,7 @@ import com.kabouzeid.appthemehelper.util.MaterialValueHelper;
 import com.poupa.vinylmusicplayer.R;
 import com.poupa.vinylmusicplayer.adapter.base.AbsMultiSelectAdapter;
 import com.poupa.vinylmusicplayer.adapter.base.MediaEntryViewHolder;
+import com.poupa.vinylmusicplayer.databinding.DetailPlaybackRowBinding;
 import com.poupa.vinylmusicplayer.databinding.ItemGridBinding;
 import com.poupa.vinylmusicplayer.databinding.ItemListBinding;
 import com.poupa.vinylmusicplayer.databinding.ItemListSingleRowBinding;
@@ -212,6 +213,10 @@ public class SongAdapter
 
     public class ViewHolder extends MediaEntryViewHolder {
         protected int DEFAULT_MENU_RES = SongMenuHelper.MENU_RES;
+
+        public ViewHolder(@NonNull DetailPlaybackRowBinding binding) {
+            super(binding);
+        }
 
         public ViewHolder(@NonNull ItemListSingleRowBinding binding) {
             super(binding);

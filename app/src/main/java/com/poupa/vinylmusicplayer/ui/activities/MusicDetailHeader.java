@@ -47,11 +47,11 @@ final class MusicDetailHeader {
             title.setMargins(dp(20), dp(12), dp(20), dp(10));
             views.artwork.addView(views.heading, title);
         }
-        views.play.setOnClickListener(v -> {
+        views.playbackRow.play.setOnClickListener(v -> {
             List<? extends Song> tracks = songs.get();
             if (!tracks.isEmpty()) MusicPlayerRemote.openQueue(tracks, 0, true);
         });
-        views.shuffle.setOnClickListener(v -> {
+        views.playbackRow.shuffle.setOnClickListener(v -> {
             List<? extends Song> tracks = songs.get();
             if (!tracks.isEmpty()) MusicPlayerRemote.openAndShuffleQueue(tracks, true);
         });

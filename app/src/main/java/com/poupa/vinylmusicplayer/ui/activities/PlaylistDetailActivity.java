@@ -195,10 +195,16 @@ public class PlaylistDetailActivity
         PlaylistCover.bind(layoutBinding.playlistCover, playlist, adapter.getDataSet(), fallback, color -> {
             int surface = com.kabouzeid.appthemehelper.util.ATHUtil.resolveColor(
                     this, android.R.attr.colorBackground);
-            int top = androidx.core.graphics.ColorUtils.blendARGB(surface, color, 0.55f);
+            float[] hsv = new float[3];
+            android.graphics.Color.colorToHSV(color, hsv);
+            hsv[1] = Math.min(1f, hsv[1] * 1.25f);
+            hsv[2] = Math.min(0.78f, hsv[2] * 1.18f);
+            int top = androidx.core.graphics.ColorUtils.blendARGB(
+                    surface, android.graphics.Color.HSVToColor(hsv), 0.72f);
+            int middle = androidx.core.graphics.ColorUtils.blendARGB(surface, top, 0.62f);
             var gradient = new android.graphics.drawable.GradientDrawable(
                     android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
-                    new int[]{top, surface, surface});
+                    new int[]{top, middle, surface, surface, surface});
             gradient.setAlpha((int) (255 * layoutBinding.playlistCover.getScaleX()));
             layoutBinding.playlistPage.setBackground(gradient);
         });
@@ -226,6 +232,8 @@ public class PlaylistDetailActivity
             getMenuInflater().inflate(R.menu.menu_item_playlist, menu);
         }
 
+        menu.findItem(R.id.action_play).setShowAsAction(MenuItem.SHOW_AS_ACTION_NEVER);
+        menu.findItem(R.id.action_shuffle_playlist).setShowAsAction(MenuItem.SHOW_AS_ACTION_NEVER);
         menu.add(R.string.choose_playlist_cover).setOnMenuItemClickListener(item -> {
             picker.launch("image/*");
             return true;

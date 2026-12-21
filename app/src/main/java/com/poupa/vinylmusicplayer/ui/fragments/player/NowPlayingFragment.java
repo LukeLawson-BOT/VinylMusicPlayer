@@ -36,6 +36,7 @@ public class NowPlayingFragment extends AbsPlayerFragment {
     private boolean showingQueue;
     private boolean loading;
     private Lyrics lyrics;
+    private Song displayedSong;
     private int active = -1;
     private long manualScrollUntil;
     private final Runnable tick = this::highlight;
@@ -61,6 +62,13 @@ public class NowPlayingFragment extends AbsPlayerFragment {
         toolbar.setNavigationOnClickListener(v -> host().collapsePanel());
         toolbar.setOnMenuItemClickListener(this);
         setUpPlayerToolbar();
+        toolbar.getMenu().findItem(R.id.select_lyrics).setOnMenuItemClickListener(item -> {
+            if (lyrics != null) {
+                com.poupa.vinylmusicplayer.dialogs.LyricsDialog.create(lyrics)
+                        .show(getParentFragmentManager(), "SELECT_LYRICS");
+            }
+            return true;
+        });
         toggle = toolbar.getMenu().add(R.string.lyrics);
         toggle.setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS);
         toggle.setOnMenuItemClickListener(item -> {
@@ -121,14 +129,28 @@ public class NowPlayingFragment extends AbsPlayerFragment {
     @Override public void onServiceConnected() { refresh(); }
     @Override public void onPlayingMetaChanged() { refresh(); }
 
+    @Override public void onMediaStoreChanged() {
+        super.onMediaStoreChanged();
+        if (currentTrack() != displayedSong) refresh();
+    }
+
+    static Song currentTrack() {
+        Song current = MusicPlayerRemote.getCurrentSong();
+        Song updated = com.poupa.vinylmusicplayer.discog.Discography.getInstance().getSong(current.id);
+        return updated.id == Song.EMPTY_SONG.id ? current : updated;
+    }
+
     private void refresh() {
         if (binding == null) return;
         if (showingQueue) queue.reload();
-        Song song = MusicPlayerRemote.getCurrentSong();
+        Song song = currentTrack();
+        displayedSong = song;
         binding.trackName.setText(song.getTitle());
         binding.trackArtist.setText(TextUtils.join(", ", song.getArtistNames()));
         binding.trackArtist.setOnClickListener(v ->
                 NavigationUtil.goToArtist(requireActivity(), song.getArtistNames()));
+        toolbar.getMenu().findItem(R.id.action_tag_editor).setVisible(song.id != Song.EMPTY_SONG.id);
+        toolbar.getMenu().findItem(R.id.select_lyrics).setVisible(false);
         lyrics = null;
         loading = song.id != Song.EMPTY_SONG.id;
         if (reading) renderLyrics();
@@ -139,6 +161,7 @@ public class NowPlayingFragment extends AbsPlayerFragment {
     @Override protected boolean onLyricsLoaded(Lyrics result) {
         loading = false;
         lyrics = result;
+        toolbar.getMenu().findItem(R.id.select_lyrics).setVisible(result != null);
         if (reading) renderLyrics();
         return true;
     }
@@ -176,6 +199,7 @@ public class NowPlayingFragment extends AbsPlayerFragment {
         row.setTextSize(20);
         row.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
         row.setTextColor(0xffdddddd);
+        row.setTextIsSelectable(lyrics != null);
         row.setText(text);
         binding.lyricsLines.addView(row, ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         return row;
@@ -191,8 +215,13 @@ public class NowPlayingFragment extends AbsPlayerFragment {
             for (int i = 0; i < timed.lineCount(); i++) {
                 int position = timed.startMillis(i);
                 TextView row = line(timed.textAt(i));
+                // Selectable TextViews otherwise consume the first tap just to gain focus.
+                row.setOnTouchListener((v, event) -> {
+                    if (event.getActionMasked() == MotionEvent.ACTION_DOWN) v.requestFocus();
+                    return false;
+                });
                 row.setOnClickListener(v -> {
-                    if (MusicPlayerRemote.getCurrentSong().id != timed.song.id) return;
+                    if (row.hasSelection() || MusicPlayerRemote.getCurrentSong().id != timed.song.id) return;
                     manualScrollUntil = 0;
                     MusicPlayerRemote.seekTo(position);
                 });
@@ -216,7 +245,9 @@ public class NowPlayingFragment extends AbsPlayerFragment {
             if (next >= 0) {
                 TextView row = (TextView) binding.lyricsLines.getChildAt(next);
                 row.setTextColor(0xff1ed760);
-                if (android.os.SystemClock.uptimeMillis() >= manualScrollUntil) {
+                View focused = binding.lyricsLines.findFocus();
+                boolean selecting = focused instanceof TextView text && text.hasSelection();
+                if (!selecting && android.os.SystemClock.uptimeMillis() >= manualScrollUntil) {
                     scroll.smoothScrollTo(0, Math.max(0, row.getTop() - scroll.getHeight() / 3));
                 }
             }
@@ -226,6 +257,7 @@ public class NowPlayingFragment extends AbsPlayerFragment {
 
     @Override public void onResume() {
         super.onResume();
+        if (binding != null && currentTrack() != displayedSong) refresh();
         highlight();
     }
 

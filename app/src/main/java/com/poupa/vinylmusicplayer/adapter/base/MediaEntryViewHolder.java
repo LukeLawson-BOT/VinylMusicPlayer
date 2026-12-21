@@ -10,6 +10,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import com.h6ah4i.android.widget.advrecyclerview.utils.AbstractDraggableSwipeableItemViewHolder;
+import com.poupa.vinylmusicplayer.databinding.DetailPlaybackRowBinding;
 import com.poupa.vinylmusicplayer.databinding.ItemGridBinding;
 import com.poupa.vinylmusicplayer.databinding.ItemGridCardHorizontalBinding;
 import com.poupa.vinylmusicplayer.databinding.ItemListBinding;
@@ -58,6 +59,21 @@ public class MediaEntryViewHolder extends AbstractDraggableSwipeableItemViewHold
 
     @Nullable
     public final View paletteColorContainer;
+
+    public MediaEntryViewHolder(@NonNull DetailPlaybackRowBinding binding) {
+        super(binding.getRoot());
+        title = binding.summary;
+        dummyContainer = null;
+        image = null;
+        imageText = null;
+        titleScrollview = null;
+        text = null;
+        menu = null;
+        separator = null;
+        shortSeparator = null;
+        dragView = null;
+        paletteColorContainer = null;
+    }
 
     public MediaEntryViewHolder(@NonNull ItemListBinding binding) {
         super(binding.getRoot());

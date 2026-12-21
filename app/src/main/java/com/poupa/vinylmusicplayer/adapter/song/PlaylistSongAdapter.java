@@ -1,13 +1,16 @@
 package com.poupa.vinylmusicplayer.adapter.song;
 
 import android.view.MenuItem;
+import android.view.LayoutInflater;
 import android.view.View;
+import android.view.ViewGroup;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.core.util.Pair;
 
-import com.kabouzeid.appthemehelper.ThemeStore;
+import com.poupa.vinylmusicplayer.databinding.DetailPlaybackRowBinding;
+import com.poupa.vinylmusicplayer.helper.MusicPlayerRemote;
 import com.poupa.vinylmusicplayer.R;
 import com.poupa.vinylmusicplayer.databinding.ItemGridBinding;
 import com.poupa.vinylmusicplayer.databinding.ItemListBinding;
@@ -42,35 +45,24 @@ public class PlaylistSongAdapter extends AbsOffsetSongAdapter {
         return new PlaylistSongAdapter.ViewHolder(binding);
     }
 
+    @NonNull
+    @Override
+    public SongAdapter.ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
+        if (viewType != OFFSET_ITEM) return super.onCreateViewHolder(parent, viewType);
+        DetailPlaybackRowBinding row = DetailPlaybackRowBinding.inflate(LayoutInflater.from(activity), parent, false);
+        row.play.setOnClickListener(v -> {
+            if (!dataSet.isEmpty()) MusicPlayerRemote.openQueue(dataSet, 0, true);
+        });
+        row.shuffle.setOnClickListener(v -> {
+            if (!dataSet.isEmpty()) MusicPlayerRemote.openAndShuffleQueue(dataSet, true);
+        });
+        return new AbsOffsetSongAdapter.ViewHolder(row);
+    }
+
     @Override
     public void onBindViewHolder(@NonNull final SongAdapter.ViewHolder holder, int position) {
         if (holder.getItemViewType() == OFFSET_ITEM) {
-            int textColor = ThemeStore.textColorSecondary(activity);
-            if (holder.title != null) {
-                holder.title.setText(MusicUtil.getPlaylistInfoString(activity, dataSet));
-                holder.title.setTextColor(textColor);
-            }
-            if (holder.text != null) {
-                holder.text.setVisibility(View.GONE);
-            }
-            if (holder.menu != null) {
-                holder.menu.setVisibility(View.GONE);
-            }
-            if (holder.image != null) {
-                final int padding = activity.getResources().getDimensionPixelSize(R.dimen.default_item_margin) / 2;
-                holder.image.setPadding(padding, padding, padding, padding);
-                holder.image.setColorFilter(textColor);
-                holder.image.setImageResource(R.drawable.ic_timer_white_24dp);
-            }
-            if (holder.dragView != null) {
-                holder.dragView.setVisibility(View.GONE);
-            }
-            if (holder.separator != null) {
-                holder.separator.setVisibility(View.VISIBLE);
-            }
-            if (holder.shortSeparator != null) {
-                holder.shortSeparator.setVisibility(View.GONE);
-            }
+            if (holder.title != null) holder.title.setText(MusicUtil.getPlaylistInfoString(activity, dataSet));
         } else {
             super.onBindViewHolder(holder, position - 1);
         }

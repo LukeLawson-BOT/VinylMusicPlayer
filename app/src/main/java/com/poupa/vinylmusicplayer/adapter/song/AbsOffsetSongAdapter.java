@@ -10,6 +10,7 @@ import androidx.annotation.Nullable;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.poupa.vinylmusicplayer.R;
+import com.poupa.vinylmusicplayer.databinding.DetailPlaybackRowBinding;
 import com.poupa.vinylmusicplayer.databinding.ItemGridBinding;
 import com.poupa.vinylmusicplayer.databinding.ItemListBinding;
 import com.poupa.vinylmusicplayer.databinding.ItemListSingleRowBinding;
@@ -116,6 +117,10 @@ public abstract class AbsOffsetSongAdapter extends SongAdapter {
     }
 
     public class ViewHolder extends SongAdapter.ViewHolder {
+        public ViewHolder(@NonNull DetailPlaybackRowBinding binding) {
+            super(binding);
+        }
+
         public ViewHolder(@NonNull final ItemListSingleRowBinding binding) {
             super(binding);
         }
