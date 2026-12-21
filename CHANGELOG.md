@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### Other Changes
+
+* Add a manually triggered workflow to build and upload the F-Droid debug APK.
+* Group combined artist credits in the Artists tab without changing track metadata.
+
 ## [1.11.0] - 2024-08-18
 
 ### Features
