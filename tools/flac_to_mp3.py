@@ -3,6 +3,10 @@ import argparse
 import os
 from pathlib import Path
 import queue
+import re
+from mutagen import MutagenError
+from mutagen.flac import FLAC
+from mutagen.id3 import ID3, APIC, COMM, TXXX, USLT, Frames
 import shutil
 import subprocess
 import sys
@@ -28,6 +32,58 @@ def encoder():
     return None
 
 
+def copy_tags(src, output):
+    source = FLAC(src)
+    tags = ID3()
+    fields = {
+        "title": "TIT2", "artist": "TPE1", "album": "TALB", "albumartist": "TPE2",
+        "genre": "TCON", "composer": "TCOM", "conductor": "TPE3", "remixer": "TPE4",
+        "date": "TDRC", "year": "TDRC", "originaldate": "TDOR", "copyright": "TCOP",
+        "organization": "TPUB", "label": "TPUB", "isrc": "TSRC", "bpm": "TBPM",
+        "lyricist": "TEXT", "language": "TLAN", "grouping": "TIT1", "subtitle": "TIT3",
+        "tracknumber": "TRCK", "discnumber": "TPOS", "encodedby": "TENC",
+    }
+    lyrics = []
+    values = {}
+    # Keep original Vorbis fields as well, including repeated values and full dates.
+    for key, value in source.tags or []:
+        name = re.sub(r"[\s_-]", "", key.lower())
+        values.setdefault(name, []).append(value)
+        desc = key
+        index = 1
+        while "TXXX:" + desc in tags:
+            index += 1
+            desc = f"{key} [{index}]"
+        tags.add(TXXX(encoding=1, desc=desc, text=[value]))
+        if name.startswith(("lyrics", "syncedlyrics", "synchronizedlyrics",
+                            "unsyncedlyrics", "unsynchronizedlyrics", "lrc")) and value.strip():
+            lyrics.append(value)
+    for name, frame in fields.items():
+        if name not in values or frame in tags:
+            continue
+        text = values[name]
+        if name in ("tracknumber", "discnumber") and "/" not in text[0]:
+            unit = name[:-6]
+            total = values.get(unit + "total") or values.get("total" + unit + "s")
+            if total:
+                text = [text[0] + "/" + total[0]]
+        tags.add(Frames[frame](encoding=1, text=text))
+    if "comment" in values:
+        tags.add(COMM(encoding=1, lang="eng", desc="", text=values["comment"]))
+    # Vinyl reads the first USLT as text, including inline LRC timestamps.
+    lyrics.sort(key=lambda text: not re.search(r"\[\d+:\d\d", text))
+    if lyrics:
+        tags.add(USLT(encoding=1, lang="eng", desc="", text=lyrics[0]))
+    for i, pic in enumerate(source.pictures):
+        desc = pic.desc
+        while "APIC:" + desc in tags:
+            desc += f" [{i+1}]"
+        tags.add(APIC(encoding=1, mime=pic.mime, type=pic.type, desc=desc, data=pic.data))
+    tags.save(output, v2_version=3)
+    if lyrics and ID3(output).getall("USLT")[0].text != lyrics[0]:
+        raise ValueError("Embedded lyrics did not survive conversion")
+
+
 def convert(ffmpeg, src, dest, quality):
     dest.parent.mkdir(parents=True, exist_ok=True)
     if dest.exists():
@@ -36,13 +92,14 @@ def convert(ffmpeg, src, dest, quality):
         output = Path(tmp) / "encoded.mp3"
         result = subprocess.run([
             ffmpeg, "-nostdin", "-hide_banner", "-loglevel", "error", "-xerror",
-            "-i", str(src), "-map", "0:a:0", "-map", "0:v:0?", "-map_metadata", "0",
-            "-c:a", "libmp3lame", *quality, "-c:v", "copy", "-id3v2_version", "3",
+            "-i", str(src), "-map", "0:a:0", "-map_metadata", "-1",
+            "-c:a", "libmp3lame", *quality, "-id3v2_version", "0",
             str(output),
         ], capture_output=True, encoding="utf-8", errors="replace",
             creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         if result.returncode or not output.is_file() or not output.stat().st_size:
             raise ValueError(result.stderr.strip() or "Encoder produced no audio")
+        copy_tags(src, output)
         # Publish only complete files and never replace an existing destination.
         if os.name == "nt":
             output.rename(dest)
@@ -76,7 +133,7 @@ def batch(inputs, output, quality, log):
                 before += src.stat().st_size
                 after += dest.stat().st_size
             log(f"{status}   {dest}")
-        except (OSError, ValueError) as error:
+        except (OSError, ValueError, MutagenError) as error:
             failed += 1
             log(f"Failed   {error}")
     log(f"Converted {done}   ·   Skipped {len(jobs)-done-failed}   ·   Failed {failed}")
@@ -173,7 +230,7 @@ if __name__ == "__main__":
         preset = list(QUALITY.values())[["V0", "V2", "320"].index(options.quality)]
         try:
             raise SystemExit(int(bool(batch(options.inputs, options.output, preset, print))))
-        except (OSError, ValueError) as exc:
+        except (OSError, ValueError, MutagenError) as exc:
             parser.error(str(exc))
     else:
         window()

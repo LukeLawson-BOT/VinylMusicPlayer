@@ -2,7 +2,6 @@ package com.poupa.vinylmusicplayer.ui.activities;
 
 import android.content.Context;
 import android.content.Intent;
-import android.graphics.PorterDuff;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.Menu;
@@ -17,8 +16,6 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.afollestad.materialdialogs.util.DialogUtils;
-import com.kabouzeid.appthemehelper.util.ColorUtil;
-import com.kabouzeid.appthemehelper.util.MaterialValueHelper;
 import com.poupa.vinylmusicplayer.R;
 import com.poupa.vinylmusicplayer.adapter.album.HorizontalAlbumAdapter;
 import com.poupa.vinylmusicplayer.adapter.song.ArtistSongAdapter;
@@ -36,13 +33,11 @@ import com.poupa.vinylmusicplayer.interfaces.PaletteColorHolder;
 import com.poupa.vinylmusicplayer.lastfm.rest.LastFMRestClient;
 import com.poupa.vinylmusicplayer.lastfm.rest.model.LastFmArtist;
 import com.poupa.vinylmusicplayer.loader.ArtistLoader;
-import com.poupa.vinylmusicplayer.misc.SimpleObservableScrollViewCallbacks;
 import com.poupa.vinylmusicplayer.misc.WrappedAsyncTaskLoader;
 import com.poupa.vinylmusicplayer.model.Artist;
 import com.poupa.vinylmusicplayer.model.Song;
 import com.poupa.vinylmusicplayer.ui.activities.base.AbsSlidingMusicPanelActivity;
 import com.poupa.vinylmusicplayer.util.CustomArtistImageUtil;
-import com.poupa.vinylmusicplayer.util.ImageTheme.ThemeStyleUtil;
 import com.poupa.vinylmusicplayer.util.MusicUtil;
 import com.poupa.vinylmusicplayer.util.NavigationUtil;
 import com.poupa.vinylmusicplayer.util.PreferenceUtil;
@@ -69,7 +64,7 @@ public class ArtistDetailActivity
     private View songListHeader;
     private RecyclerView albumRecyclerView;
 
-    int headerViewHeight;
+    private MusicDetailHeader header;
     int toolbarColor;
 
     private Artist artist;
@@ -82,22 +77,6 @@ public class ArtistDetailActivity
     private LastFMRestClient lastFMRestClient;
 
     private boolean forceDownload;
-    private final SimpleObservableScrollViewCallbacks observableScrollViewCallbacks = new SimpleObservableScrollViewCallbacks() {
-        @Override
-        public void onScrollChanged(int scrollY, boolean firstScroll, boolean dragging) {
-            final int y = scrollY + headerViewHeight;
-
-            // Change alpha of overlay
-            final float headerAlpha = Math.max(0, Math.min(1, (float) 2 * y / headerViewHeight));
-            layoutBinding.headerOverlay.setBackgroundColor(ColorUtil.withAlpha(toolbarColor, headerAlpha));
-
-            // Translate name text
-            layoutBinding.header.setTranslationY(Math.max(-y, -headerViewHeight));
-            layoutBinding.headerOverlay.setTranslationY(Math.max(-y, -headerViewHeight));
-            layoutBinding.imageBorderTheme.setTranslationY(Math.max(-y, -headerViewHeight));
-        }
-    };
-
     @Override
     protected void onCreate(final Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -107,7 +86,6 @@ public class ArtistDetailActivity
         usePalette = PreferenceUtil.getInstance().albumArtistColoredFooters();
 
         initViews();
-        setUpObservableListViewParams();
         setUpToolbar();
         setUpViews();
 
@@ -127,10 +105,6 @@ public class ArtistDetailActivity
 
     private boolean usePalette;
 
-    private void setUpObservableListViewParams() {
-        headerViewHeight = getResources().getDimensionPixelSize(R.dimen.detail_header_height);
-    }
-
     private void initViews() {
         songListHeader = LayoutInflater.from(this).inflate(R.layout.artist_detail_header, layoutBinding.list, false);
         albumRecyclerView = songListHeader.findViewById(R.id.recycler_view);
@@ -143,19 +117,20 @@ public class ArtistDetailActivity
     }
 
     private void setUpSongListView() {
-        setUpSongListPadding();
-        layoutBinding.list.setScrollViewCallbacks(observableScrollViewCallbacks);
-        layoutBinding.list.addHeaderView(songListHeader);
+        header = new MusicDetailHeader(layoutBinding.list, layoutBinding.title, true, () -> songAdapter.getDataSet());
+        layoutBinding.list.addHeaderView(header.views.getRoot(), null, false);
+        layoutBinding.list.addHeaderView(songListHeader, null, false);
+        layoutBinding.list.setOnScrollListener(new android.widget.AbsListView.OnScrollListener() {
+            @Override public void onScrollStateChanged(android.widget.AbsListView list, int state) {}
+
+            @Override public void onScroll(android.widget.AbsListView list, int first, int count, int total) {
+                header.updateScroll(first == 0);
+            }
+        });
 
         songAdapter = new ArtistSongAdapter(this, getArtist().getSongs(), this);
         layoutBinding.list.setAdapter(songAdapter);
 
-        final View contentView = getWindow().getDecorView().findViewById(android.R.id.content);
-        contentView.post(() -> observableScrollViewCallbacks.onScrollChanged(-headerViewHeight, false, false));
-    }
-
-    private void setUpSongListPadding() {
-        layoutBinding.list.setPadding(0, headerViewHeight, 0, 0);
     }
 
     private void setUpAlbumRecyclerView() {
@@ -233,14 +208,13 @@ public class ArtistDetailActivity
                 .transition(VinylGlideExtension.getDefaultTransition())
                 .artistOptions(artist)
                 .dontAnimate()
-                .into(new VinylColoredTarget(layoutBinding.image) {
+                .into(new VinylColoredTarget(header.views.image, true) {
                     @Override
                     public void onColorReady(int color) {
                         setColors(color);
                     }
                 });
         forceDownload = false;
-        layoutBinding.imageBorderTheme.setRadius(ThemeStyleUtil.getInstance().getAlbumRadiusImage(ArtistDetailActivity.this));
     }
 
     @Override
@@ -264,25 +238,12 @@ public class ArtistDetailActivity
     }
 
     void setColors(int color) {
-        toolbarColor = color;
-        layoutBinding.header.setBackgroundColor(color);
-
-        setNavigationbarColor(color);
-        setTaskDescriptionColor(color);
-
-        layoutBinding.toolbar.setBackgroundColor(color);
-        setSupportActionBar(layoutBinding.toolbar); // needed to auto readjust the toolbar content color
-        statusBarCollapsedColor = color; // needed to match the palette when the playing screen is collapsed
-        setStatusbarColor(color);
-
-        final int secondaryTextColor = MaterialValueHelper.getSecondaryTextColor(this, ColorUtil.isColorLight(color));
-        layoutBinding.durationIcon.setColorFilter(secondaryTextColor, PorterDuff.Mode.SRC_IN);
-        layoutBinding.songCountIcon.setColorFilter(secondaryTextColor, PorterDuff.Mode.SRC_IN);
-        layoutBinding.albumCountIcon.setColorFilter(secondaryTextColor, PorterDuff.Mode.SRC_IN);
-        layoutBinding.durationText.setTextColor(secondaryTextColor);
-        layoutBinding.songCountText.setTextColor(secondaryTextColor);
-        layoutBinding.albumCountText.setTextColor(secondaryTextColor);
-        layoutBinding.title.setTextColor(MaterialValueHelper.getPrimaryTextColor(this, ColorUtil.isColorLight(color)));
+        toolbarColor = header.applyColor(color);
+        layoutBinding.toolbar.setBackgroundColor(toolbarColor);
+        setNavigationbarColor(MusicDetailHeader.SURFACE);
+        setTaskDescriptionColor(toolbarColor);
+        statusBarCollapsedColor = toolbarColor;
+        setStatusbarColor(toolbarColor);
     }
 
     private void setUpToolbar() {
@@ -381,9 +342,11 @@ public class ArtistDetailActivity
         }
 
         layoutBinding.title.setText(artist.getName());
-        layoutBinding.songCountText.setText(MusicUtil.getSongCountString(this, artist.getSongCount()));
-        layoutBinding.albumCountText.setText(MusicUtil.getAlbumCountString(this, artist.getAlbumCount()));
-        layoutBinding.durationText.setText(MusicUtil.getReadableDurationString(MusicUtil.getTotalDuration(artist.getSongs())));
+        header.views.heading.setText(artist.getName());
+        header.views.summary.setText(MusicUtil.buildInfoString(
+                MusicUtil.getAlbumCountString(this, artist.getAlbumCount()),
+                MusicUtil.getSongCountString(this, artist.getSongCount()),
+                MusicUtil.getReadableDurationString(MusicUtil.getTotalDuration(artist.getSongs()))));
 
         songAdapter.swapDataSet(artist.getSongs());
         albumAdapter.swapDataSet(artist.albums);

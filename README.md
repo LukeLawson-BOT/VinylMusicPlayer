@@ -10,7 +10,7 @@ Open **☰ → Statistics** for song, artist and album rankings. Week means the 
 
 ## FLAC converter
 
-[FLAC to MP3](tools/flac_to_mp3.py) requires Python 3.10 or later with Tk and an FFmpeg build with libmp3lame on PATH. Windows users can double-click **FLAC to MP3.cmd** in the tools folder. Choose files or a folder. The default V0 preset uses high-quality variable bitrate. V2 usually makes smaller files. MP3 is lossy, so keep the original FLAC files.
+[FLAC to MP3](tools/flac_to_mp3.py) requires Python 3.10 or later with Tk, Mutagen (`py -3 -m pip install mutagen`), and an FFmpeg build with libmp3lame on PATH. Windows users can double-click **FLAC to MP3.cmd** in the tools folder. Choose files or a folder. The default V0 preset uses high-quality variable bitrate. V2 usually makes smaller files. MP3 is lossy, so keep the original FLAC files.
 
 ## Original project information
 

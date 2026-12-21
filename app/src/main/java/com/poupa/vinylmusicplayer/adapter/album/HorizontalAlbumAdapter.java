@@ -46,6 +46,10 @@ public class HorizontalAlbumAdapter extends AlbumAdapter {
 
     protected void updateDetails(int color, ViewHolder holder) {
         CardView card = (CardView) holder.itemView;
+        if (!usePalette) color = 0xff121212;
+        else color = androidx.core.graphics.ColorUtils.blendARGB(0xff121212, color, .30f);
+        if (!usePalette) color = 0xff121212;
+        else color = androidx.core.graphics.ColorUtils.blendARGB(0xff121212, color, .30f);
         card.setCardBackgroundColor(color);
         if (holder.title != null) {
             holder.title.setTextColor(MaterialValueHelper.getPrimaryTextColor(activity, ColorUtil.isColorLight(color)));
@@ -88,7 +92,8 @@ public class HorizontalAlbumAdapter extends AlbumAdapter {
     @NonNull
     @Override
     protected String getAlbumText(@NonNull final Album album) {
-        return MusicUtil.getYearString(album.getYear());
+        return album.getYear() > 0 ? MusicUtil.getYearString(album.getYear())
+                : MusicUtil.getSongCountString(activity, album.getSongCount());
     }
 
     @Override

@@ -1,6 +1,27 @@
 package com.poupa.vinylmusicplayer.ui.fragments.mainactivity.library;
 
 import android.app.Activity;
+import android.content.Context;
+import android.database.Cursor;
+import android.net.Uri;
+import android.provider.OpenableColumns;
+import android.widget.Toast;
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
+import com.poupa.vinylmusicplayer.helper.PlaylistImport;
+import com.poupa.vinylmusicplayer.model.Song;
+import com.poupa.vinylmusicplayer.provider.StaticPlaylist;
+import com.poupa.vinylmusicplayer.util.PlaylistsUtil;
+import java.io.BufferedReader;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Executor;
 import android.content.Intent;
 import com.google.android.material.tabs.TabLayout;
 import android.os.Bundle;
@@ -50,6 +71,59 @@ public class LibraryFragment
             MainActivity.MainActivityFragmentCallbacks,
             ViewPager.OnPageChangeListener
 {
+    private static final Executor IMPORTS = Executors.newSingleThreadExecutor();
+    private final ActivityResultLauncher<String[]> picker = registerForActivityResult(
+            new ActivityResultContracts.OpenDocument(), uri -> {
+                if (uri == null) return;
+                Context context = requireContext().getApplicationContext();
+                IMPORTS.execute(() -> {
+                    String result = importPlaylist(context, uri);
+                    new android.os.Handler(context.getMainLooper()).post(() -> {
+                        Toast.makeText(context, result, Toast.LENGTH_LONG).show();
+                        if (isAdded() && getView() != null
+                                && getCurrentFragment() instanceof PlaylistsFragment page) page.reload();
+                    });
+                });
+            });
+
+    private static String importPlaylist(Context context, Uri uri) {
+        try {
+            String file = uri.getLastPathSegment();
+            try (Cursor cursor = context.getContentResolver().query(uri,
+                    new String[]{OpenableColumns.DISPLAY_NAME}, null, null, null)) {
+                if (cursor != null && cursor.moveToFirst()) file = cursor.getString(0);
+            }
+            if (file == null) return context.getString(R.string.import_failed);
+            String lower = file.toLowerCase(Locale.ROOT);
+            boolean csv = lower.endsWith(".csv");
+            if (!csv && !lower.endsWith(".m3u8") && !lower.endsWith(".m3u"))
+                return context.getString(R.string.import_failed);
+
+            List<Song> library = Discography.getInstance().getAllSongs(null);
+            PlaylistImport parser = new PlaylistImport();
+            int i = 0;
+            for (Song song : library) parser.add(i++, song.data, song.title, song.getArtistNames(), song.albumName);
+            try (InputStream stream = context.getContentResolver().openInputStream(uri)) {
+                if (stream == null) throw new IOException();
+                try (BufferedReader reader = new BufferedReader(new InputStreamReader(stream, StandardCharsets.UTF_8))) {
+                    parser.read(reader, csv);
+                }
+            }
+            if (parser.matches.isEmpty()) return context.getString(R.string.import_no_matches);
+            List<Song> selection = new ArrayList<>();
+            for (int position : parser.matches) selection.add(library.get(position));
+            String base = file.substring(0, file.lastIndexOf('.')).trim();
+            if (base.isEmpty()) base = "Playlist";
+            String name = base;
+            for (int n = 2; StaticPlaylist.getPlaylist(name) != null; n++) name = base + " (" + n + ")";
+            new StaticPlaylist(name).addSongs(selection);
+            PlaylistsUtil.notifyChange(context);
+            return context.getString(R.string.import_summary, name, selection.size(), parser.skipped);
+        } catch (IOException | RuntimeException e) {
+            return context.getString(R.string.import_failed);
+        }
+    }
+
     private FragmentLibraryBinding layoutBinding;
 
     private MusicLibraryPagerAdapter pagerAdapter;
@@ -154,6 +228,7 @@ public class LibraryFragment
         super.onCreateOptionsMenu(menu, inflater);
         inflater.inflate(R.menu.menu_main, menu);
         if (isPlaylistPage()) {
+            menu.add(0, R.id.action_import_playlist, 1, R.string.action_import_playlist);
             menu.add(0, R.id.action_new_playlist, 0, R.string.new_playlist_title);
         }
         final Fragment currentFragment = getCurrentFragment();
@@ -225,6 +300,9 @@ public class LibraryFragment
         final int id = item.getItemId();
         if (id == R.id.action_shuffle_all) {
             MusicPlayerRemote.openAndShuffleQueue(Discography.getInstance().getAllSongs(null), true);
+            return true;
+        } else if (id == R.id.action_import_playlist) {
+            picker.launch(new String[]{"*/*"});
             return true;
         } else if (id == R.id.action_new_playlist) {
             CreatePlaylistDialog.create().show(getChildFragmentManager(), "CREATE_PLAYLIST");

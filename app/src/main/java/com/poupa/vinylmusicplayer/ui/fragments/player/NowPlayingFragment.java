@@ -4,6 +4,7 @@ import android.graphics.Color;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.text.TextUtils;
+import com.poupa.vinylmusicplayer.util.NavigationUtil;
 import android.view.LayoutInflater;
 import android.view.MenuItem;
 import android.view.MotionEvent;
@@ -126,6 +127,8 @@ public class NowPlayingFragment extends AbsPlayerFragment {
         Song song = MusicPlayerRemote.getCurrentSong();
         binding.trackName.setText(song.getTitle());
         binding.trackArtist.setText(TextUtils.join(", ", song.getArtistNames()));
+        binding.trackArtist.setOnClickListener(v ->
+                NavigationUtil.goToArtist(requireActivity(), song.getArtistNames()));
         lyrics = null;
         loading = song.id != Song.EMPTY_SONG.id;
         if (reading) renderLyrics();

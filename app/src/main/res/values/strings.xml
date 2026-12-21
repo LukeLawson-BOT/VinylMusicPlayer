@@ -429,4 +429,8 @@
 
     <string name="write_permission">Always ask for write permission</string>
     <string name="pref_summary_write_permission">To revoke already granted permission, go to android settings for this app, then &quot;Storage &amp; cache&quot; and revoke external storage</string>
+    <string name="action_import_playlist">Import playlist (CSV or M3U8)…</string>
+    <string name="import_failed">Could not read the playlist. Choose a UTF-8 CSV or M3U8 file.</string>
+    <string name="import_no_matches">No matching songs found. Check that the songs are in your library.</string>
+    <string name="import_summary">%1$s · Imported %2$d tracks · Skipped %3$d unmatched or ambiguous entries</string>
 </resources>

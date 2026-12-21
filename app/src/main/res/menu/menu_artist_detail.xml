@@ -7,7 +7,7 @@
         android:id="@+id/action_shuffle_artist"
         android:icon="@drawable/ic_shuffle_white_24dp"
         android:title="@string/action_shuffle_artist"
-        app:showAsAction="ifRoom" />
+        app:showAsAction="never" />
 
     <item
         android:id="@+id/action_biography"

@@ -11,7 +11,7 @@ import androidx.annotation.Nullable;
 import androidx.core.app.ActivityOptionsCompat;
 import androidx.core.util.Pair;
 
-import com.afollestad.materialdialogs.MaterialDialog;
+import com.poupa.vinylmusicplayer.discog.PrimaryArtist;
 import com.poupa.vinylmusicplayer.R;
 import com.poupa.vinylmusicplayer.discog.Discography;
 import com.poupa.vinylmusicplayer.helper.MusicPlayerRemote;
@@ -32,22 +32,8 @@ public class NavigationUtil {
 
     @SafeVarargs
     public static void goToArtist(@NonNull final Activity activity, @NonNull final List<String> artistNames, @Nullable final Pair<View, String>... sharedElements) {
-        if (artistNames.isEmpty()) {return;}
-        if (artistNames.size() == 1) {
-            goToArtist(activity, artistNames.get(0), sharedElements);
-        } else {
-            // Popup to select one name to navigate to
-            new MaterialDialog.Builder(activity)
-                    .title(R.string.action_go_to_artist)
-                    .items(artistNames)
-                    .itemsCallback((dialog, view, which, text) -> goToArtist(activity, text.toString(), sharedElements))
-                    .show();
-        }
-    }
-
-    @SafeVarargs
-    private static void goToArtist(@NonNull final Activity activity, @NonNull final String artistName, @Nullable final Pair<View, String>... sharedElements) {
-        final Artist artist = Discography.getInstance().getArtistByName(artistName);
+        if (artistNames.isEmpty()) return;
+        final Artist artist = Discography.getInstance().getArtistByName(PrimaryArtist.first(artistNames));
         if (artist != null) {
             goToArtist(activity, artist.id, sharedElements);
         }

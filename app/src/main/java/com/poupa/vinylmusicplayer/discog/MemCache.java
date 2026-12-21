@@ -15,13 +15,10 @@ import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Set;
 import java.util.TreeMap;
-import java.util.function.Function;
 import java.util.stream.Collectors;
 
 /**
@@ -181,40 +178,24 @@ class MemCache {
     }
 
     @NonNull
-    private synchronized List<Artist> getOrCreateArtistByName(@NonNull final Song song) {
-        Function<String, Artist> getOrCreateArtist = (@NonNull final String artistName) -> {
-            Artist artist = artistsByName.get(artistName);
-            if (artist == null) {
-                long artistId = artistsByName.size();
-                artist = new Artist(artistId, artistName);
-
-                artistsByName.put(artistName, artist);
-                artistsById.put(artistId, artist);
-            }
-            return artist;
-        };
-
-        final LinkedHashSet<String> names = new LinkedHashSet<>(); // ordered and unique list of names
-        names.addAll(song.artistNames);
-        names.addAll(song.albumArtistNames);
-        final List<Artist> artists = new ArrayList<>(names.size());
-        for (final String name : names) {
-            final Artist artist = getOrCreateArtist.apply(name);
-            artists.add(artist);
+    private synchronized Artist getOrCreateArtistByName(@NonNull final Song song) {
+        String name = PrimaryArtist.first(song.getArtistNames());
+        Artist artist = artistsByName.get(name);
+        if (artist == null) {
+            long id = artistsByName.size();
+            while (artistsById.containsKey(id)) id++;
+            artist = new Artist(id, name);
+            artistsByName.put(name, artist);
+            artistsById.put(id, artist);
         }
-
-        return artists;
+        return artist;
     }
 
     @NonNull
     private synchronized Map<Long, AlbumSlice> getOrCreateAlbum(@NonNull final Song song) {
-        final List<Artist> artists = getOrCreateArtistByName(song);
-
-        // Try reusing an existing album with same name
+        final Artist mainArtist = getOrCreateArtistByName(song);
         final Set<Long> albumIdsSameName = albumsByName.get(song.albumName);
-        if ((albumIdsSameName != null) && !artists.isEmpty()) {
-            final Artist mainArtist = artists.get(0);
-
+        if (albumIdsSameName != null) {
             for (final long id : albumIdsSameName) {
                 final AlbumSlice byMainArtist = albumsByAlbumIdAndArtistId.get(id).get(mainArtist.id);
                 if (byMainArtist != null) {
@@ -231,29 +212,14 @@ class MemCache {
             albumsByAlbumIdAndArtistId.put(song.albumId, albumsByArtist);
         }
 
-        final Map<Long, AlbumSlice> result = new HashMap<>();
-        for (final Artist artist : artists) {
-            // Attach to the artists if needed
-            if (!albumsByArtist.containsKey(artist.id)) {
-                final AlbumSlice album = new AlbumSlice();
-                albumsByArtist.put(artist.id, album);
-
-                Set<Long> albumsId = albumsByName.get(song.albumName);
-                if (albumsId == null) {
-                    albumsByName.put(song.albumName, new HashSet<>());
-                    albumsId = albumsByName.get(song.albumName);
-                }
-                Objects.requireNonNull(albumsId);
-                albumsId.add(song.albumId);
-
-                artist.albums.add(album);
-            }
-
-            // Filter by concerned artists
-            result.put(artist.id, albumsByArtist.get(artist.id));
+        AlbumSlice album = albumsByArtist.get(mainArtist.id);
+        if (album == null) {
+            album = new AlbumSlice();
+            albumsByArtist.put(mainArtist.id, album);
+            albumsByName.computeIfAbsent(song.albumName, ignored -> new HashSet<>()).add(song.albumId);
+            mainArtist.albums.add(album);
         }
-
-        return result;
+        return Collections.singletonMap(mainArtist.id, album);
     }
 
     private synchronized void removeSongFromGenreCache(@NonNull final Song song) {

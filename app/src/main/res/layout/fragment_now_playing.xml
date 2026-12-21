@@ -61,11 +61,13 @@
                 android:textStyle="bold" />
             <TextView
                 android:id="@+id/track_artist"
+                android:paddingTop="6dp"
+                android:paddingBottom="6dp"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginLeft="24dp"
                 android:layout_marginRight="24dp"
-                android:layout_marginBottom="12dp"
+                android:layout_marginBottom="0dp"
                 android:ellipsize="end"
                 android:maxLines="1"
                 android:textColor="#CFFFFFFF"

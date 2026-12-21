@@ -33,4 +33,5 @@
     <item name="action_file_sort_order_date_modified_reverse" type="id" />
 
     <item name="action_multi_select_adapter_check_all" type="id" />
+    <item name="action_import_playlist" type="id" />
 </resources>
