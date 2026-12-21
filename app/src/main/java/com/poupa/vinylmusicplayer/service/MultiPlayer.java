@@ -30,6 +30,8 @@ public class MultiPlayer implements Playback, MediaPlayer.OnErrorListener, Media
 
     private MediaPlayer mCurrentMediaPlayer = new MediaPlayer();
     private MediaPlayer mNextMediaPlayer;
+    private boolean linkedNext;
+    private NativeCrossfade nativeFade;
     private MediaPlayer outgoing;
     private int overlapMs;
     private float baseVolume = 1f;
@@ -38,32 +40,61 @@ public class MultiPlayer implements Playback, MediaPlayer.OnErrorListener, Media
 
     boolean fading() { return outgoing != null; }
 
+    private void closeShapers() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && nativeFade != null) {
+            nativeFade.close();
+            nativeFade = null;
+        }
+    }
+
     private void endFade() {
         if (outgoing == null) return;
+        // Closing a shaper restores full gain, so silence the tail first.
+        outgoing.setVolume(0f, 0f);
+        closeShapers();
         outgoing.release();
         outgoing = null;
         fadeProgress = 1f;
         setVolume(baseVolume);
     }
 
-    // Runs on the playback handler under the same service lock as pause and seek.
+    // Only the playback handler promotes a crossfade player. Gapless chaining
+    // is mutually exclusive with manual overlap.
     boolean advanceFade(int requestedMs) {
         if (outgoing != null) {
             fadeProgress = Math.max(0f, Math.min(1f, position() / (float) overlapMs));
             if (fadeProgress >= 1 || requestedMs == 0 || !outgoing.isPlaying()) endFade();
-            else setVolume(baseVolume);
+            else if (nativeFade == null) setVolume(baseVolume);
             return false;
         }
-        if (requestedMs == 0 || mNextMediaPlayer == null || !isPlaying()) return false;
+        if (requestedMs == 0 || linkedNext || mNextMediaPlayer == null || !isPlaying()) return false;
         int remaining = duration() - position();
-        int limit = Math.min(requestedMs, Math.min(duration(), mNextMediaPlayer.getDuration()) / 2);
+        int limit = FadeEnvelope.overlap(requestedMs, duration(), mNextMediaPlayer.getDuration());
         if (remaining > limit || remaining < 50) return false;
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            try {
+                nativeFade = new NativeCrossfade(mCurrentMediaPlayer, mNextMediaPlayer, remaining);
+            } catch (RuntimeException failure) {
+                Log.w(TAG, "Using software crossfade", failure);
+            }
+        }
         try {
-            mCurrentMediaPlayer.setNextMediaPlayer(null);
-            mNextMediaPlayer.setVolume(0f, 0f);
+            float startVolume = nativeFade == null ? 0f : baseVolume;
+            mNextMediaPlayer.setVolume(startVolume, startVolume);
             mNextMediaPlayer.start();
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && nativeFade != null) {
+                try {
+                    nativeFade.play();
+                } catch (RuntimeException failure) {
+                    mNextMediaPlayer.setVolume(0f, 0f);
+                    closeShapers();
+                    Log.w(TAG, "Using software crossfade", failure);
+                }
+            }
         } catch (IllegalStateException failure) {
-            Log.w(TAG, "Crossfade unavailable", failure);
+            closeShapers();
+            Log.w(TAG, "Could not start incoming track", failure);
             setNextDataSource(null);
             return false;
         }
@@ -163,13 +194,13 @@ public class MultiPlayer implements Playback, MediaPlayer.OnErrorListener, Media
         if (context == null) {
             return;
         }
-        try {
-            mCurrentMediaPlayer.setNextMediaPlayer(null);
-        } catch (IllegalArgumentException e) {
-            Log.i(TAG, "Next media player is current one, continuing");
-        } catch (IllegalStateException e) {
-            Log.e(TAG, "Media player not initialized!");
-            return;
+        if (linkedNext) {
+            try {
+                mCurrentMediaPlayer.setNextMediaPlayer(null);
+            } catch (IllegalArgumentException | IllegalStateException ignored) {
+                // A reset already disconnected the gapless player.
+            }
+            linkedNext = false;
         }
         if (mNextMediaPlayer != null) {
             mNextMediaPlayer.release();
@@ -184,7 +215,10 @@ public class MultiPlayer implements Playback, MediaPlayer.OnErrorListener, Media
             mNextMediaPlayer.setAudioSessionId(getAudioSessionId());
             if (setDataSourceImpl(mNextMediaPlayer, path)) {
                 try {
-                    mCurrentMediaPlayer.setNextMediaPlayer(mNextMediaPlayer);
+                    if (PreferenceUtil.getInstance().crossfadeMs() == 0) {
+                        mCurrentMediaPlayer.setNextMediaPlayer(mNextMediaPlayer);
+                        linkedNext = true;
+                    }
                 } catch (@NonNull IllegalArgumentException | IllegalStateException e) {
                     Log.e(TAG, "setNextDataSource: setNextMediaPlayer()", e);
                     if (mNextMediaPlayer != null) {
@@ -333,10 +367,10 @@ public class MultiPlayer implements Playback, MediaPlayer.OnErrorListener, Media
     private void setVolume(final float vol) {
         try {
             baseVolume = vol;
-            float gain = vol * fadeProgress;
+            float gain = nativeFade == null ? vol * FadeEnvelope.gain(fadeProgress) : vol;
             mCurrentMediaPlayer.setVolume(gain, gain);
             if (outgoing != null) {
-                float tail = tailVolume * (1f - fadeProgress);
+                float tail = nativeFade == null ? tailVolume * FadeEnvelope.gain(1f - fadeProgress) : tailVolume;
                 outgoing.setVolume(tail, tail);
             }
         } catch (final IllegalStateException e) {
@@ -481,6 +515,16 @@ public class MultiPlayer implements Playback, MediaPlayer.OnErrorListener, Media
     }
 
     private void completeCurrent() {
+        // A very late seek or delayed timer may miss the overlap window.
+        if (mNextMediaPlayer != null && !linkedNext) {
+            try {
+                mNextMediaPlayer.setVolume(baseVolume, baseVolume);
+                mNextMediaPlayer.start();
+            } catch (IllegalStateException error) {
+                setNextDataSource(null);
+            }
+        }
+        linkedNext = false;
         if (mNextMediaPlayer != null) {
             mIsInitialized = false;
             mCurrentMediaPlayer.release();

@@ -174,7 +174,13 @@ public class MusicService extends MediaBrowserServiceCompat implements SharedPre
 
     private synchronized void monitorPlayback() {
         playbackHandler.removeCallbacks(monitor);
-        if (!isPlaying()) return;
+        if (playback == null) return;
+        // A newly started decoder may need a few callbacks before isPlaying()
+        // becomes true. pause() explicitly cancels the monitor.
+        if (!isPlaying()) {
+            if (playback.fading()) playbackHandler.postDelayed(monitor, 30);
+            return;
+        }
         int position = playback.position();
         stats.checkpoint(position);
         int fadeMs = pendingQuit ? 0 : PreferenceUtil.getInstance().crossfadeMs();
@@ -184,9 +190,9 @@ public class MusicService extends MediaBrowserServiceCompat implements SharedPre
             playingQueue.setPositionToNextPosition();
             stats.start(getCurrentSong(), playback.position());
             notifyChange(META_CHANGED);
-            prepareNextImpl();
         } else if (wasFading && !playback.fading()) {
             stats.endTail(true);
+            prepareNextImpl();
         }
         int delay = playback.fading() ? 30 : fadeMs > 0
                 ? Math.max(50, Math.min(1000, playback.duration() - playback.position() - fadeMs))
@@ -632,6 +638,7 @@ public class MusicService extends MediaBrowserServiceCompat implements SharedPre
 
     void prepareNextImpl() {
         synchronized (this) {
+            if (playback == null || playback.fading()) return;
             try {
                 int nextPosition = playingQueue.getNextPosition(false);
                 if (pendingQuit || playingQueue.size() == 0 || (getRepeatMode() == REPEAT_MODE_NONE && playingQueue.isLastTrack())) {
@@ -1189,7 +1196,9 @@ public class MusicService extends MediaBrowserServiceCompat implements SharedPre
         synchronized (this) {
             if (playback != null) {
                 stats.seek();
+                boolean overlapping = playback.fading();
                 playback.seek(millis);
+                if (overlapping) prepareNext();
                 if (isPlaying()) monitorSoon();
             }
         }
