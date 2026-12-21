@@ -8,6 +8,7 @@ import com.poupa.vinylmusicplayer.App;
 import com.poupa.vinylmusicplayer.R;
 import com.poupa.vinylmusicplayer.model.Song;
 import com.poupa.vinylmusicplayer.util.AutoCloseAudioFile;
+import com.poupa.vinylmusicplayer.util.DebugLog;
 import com.poupa.vinylmusicplayer.util.OopsHandler;
 import com.poupa.vinylmusicplayer.util.SAFUtil;
 import com.poupa.vinylmusicplayer.util.SafeToast;
@@ -25,6 +26,7 @@ import java.util.List;
  */
 
 public class TagExtractor {
+    private static final String TAG = "TagExtractor";
     @FunctionalInterface
     private interface Func3Args<T1, T2, T3, R> {
         R apply(T1 arg1,T2 arg2,T3 arg3);
@@ -94,6 +96,7 @@ public class TagExtractor {
             song.replayGainPeakAlbum = rgValues.peakAlbum;
             song.replayGainPeakTrack = rgValues.peakTrack;
         } catch (@NonNull Exception | NoSuchMethodError | VerifyError e) {
+            DebugLog.e(TAG, "Could not extract metadata for " + song.data, e);
             OopsHandler.collectStackTrace(e);
         }
     }

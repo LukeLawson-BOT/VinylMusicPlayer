@@ -8,7 +8,7 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.provider.MediaStore;
-import android.util.Log;
+import com.poupa.vinylmusicplayer.util.DebugLog;
 import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
@@ -349,7 +349,7 @@ public class MainActivity extends AbsSlidingMusicPanelActivity implements Palett
                 try {
                     id = Long.parseLong(idString);
                 } catch (NumberFormatException e) {
-                    Log.e(TAG, e.getMessage());
+                    DebugLog.e(TAG, e.getMessage());
                 }
             }
         }

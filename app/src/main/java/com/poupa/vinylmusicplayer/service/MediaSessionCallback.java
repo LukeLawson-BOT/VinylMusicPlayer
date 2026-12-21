@@ -10,7 +10,7 @@ import android.os.Bundle;
 import android.provider.MediaStore;
 import android.support.v4.media.session.MediaSessionCompat;
 import android.text.TextUtils;
-import android.util.Log;
+import com.poupa.vinylmusicplayer.util.DebugLog;
 
 import androidx.annotation.NonNull;
 
@@ -176,7 +176,7 @@ public final class MediaSessionCallback extends MediaSessionCompat.Callback {
                 break;
 
             default:
-                Log.d(TAG, "Unsupported action: " + action);
+                DebugLog.d(TAG, "Unsupported action: " + action);
                 break;
         }
     }

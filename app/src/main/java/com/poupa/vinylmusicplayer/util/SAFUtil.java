@@ -12,7 +12,7 @@ import android.os.ParcelFileDescriptor;
 import android.provider.DocumentsContract;
 import android.provider.MediaStore;
 import android.text.TextUtils;
-import android.util.Log;
+import com.poupa.vinylmusicplayer.util.DebugLog;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -150,7 +150,7 @@ SAFUtil {
         try {
             return AutoCloseAudioFile.create(AudioFileIO.read(songFile));
         } catch (Exception e) {
-            Log.w(TAG, "Could not read " + song.data + ". Falling back to creating a temp file", e);
+            DebugLog.w(TAG, "Could not read " + song.data + ". Falling back to creating a temp file", e);
         }
 
         return loadReadWriteableAudioFile(context, song);
@@ -226,7 +226,7 @@ SAFUtil {
             try {
                 deleteFile(path);
             } catch (NullPointerException e) {
-                Log.e("MusicUtils", "Failed to find file " + path);
+                DebugLog.e("MusicUtils", "Failed to find file " + path);
             } catch (Exception e) {
                 e.printStackTrace();
             }
@@ -241,7 +241,7 @@ SAFUtil {
         Uri uri = null;
 
         if (context == null) {
-            Log.e(TAG, "deleteSAF: context == null");
+            DebugLog.e(TAG, "deleteSAF: context == null");
             return;
         }
 
@@ -256,7 +256,7 @@ SAFUtil {
         }
 
         if (uri == null) {
-            Log.e(TAG, "deleteSAF: Can't get SAF URI");
+            DebugLog.e(TAG, "deleteSAF: Can't get SAF URI");
             toast(context, context.getString(R.string.saf_error_uri));
             return;
         }
@@ -264,7 +264,7 @@ SAFUtil {
         try {
             DocumentsContract.deleteDocument(context.getContentResolver(), uri);
         } catch (final Exception e) {
-            Log.e(TAG, "deleteSAF: Failed to delete a file descriptor provided by SAF", e);
+            DebugLog.e(TAG, "deleteSAF: Failed to delete a file descriptor provided by SAF", e);
 
             toast(context, String.format(context.getString(R.string.saf_delete_failed), e.getLocalizedMessage()));
         }

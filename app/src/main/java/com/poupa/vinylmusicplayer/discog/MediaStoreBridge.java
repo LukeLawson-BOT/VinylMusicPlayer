@@ -12,6 +12,7 @@ import com.poupa.vinylmusicplayer.discog.tagging.MultiValuesTagUtil;
 import com.poupa.vinylmusicplayer.model.Song;
 import com.poupa.vinylmusicplayer.util.OopsHandler;
 import com.poupa.vinylmusicplayer.util.PreferenceUtil;
+import com.poupa.vinylmusicplayer.util.DebugLog;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -22,6 +23,7 @@ import java.util.List;
  */
 
 public class MediaStoreBridge {
+    private static final String TAG = "MediaStoreBridge";
     private static final String BASE_SELECTION = MediaStore.Audio.AudioColumns.IS_MUSIC + "=1" + " AND " + MediaStore.Audio.AudioColumns.TITLE + " != ''";
     private static final String[] BASE_PROJECTION = new String[]{
             BaseColumns._ID,
@@ -39,8 +41,14 @@ public class MediaStoreBridge {
 
     @NonNull
     public static ArrayList<Song> getAllSongs(@NonNull Context context) {
+        DebugLog.d(TAG, "Starting MediaStore song scan");
         try (Cursor cursor = makeSongCursor(context)) {
-            return getSongs(cursor);
+            ArrayList<Song> songs = getSongs(cursor);
+            DebugLog.i(TAG, "MediaStore song scan found " + songs.size() + " tracks");
+            return songs;
+        } catch (RuntimeException error) {
+            DebugLog.e(TAG, "MediaStore song scan failed", error);
+            throw error;
         }
     }
 

@@ -119,6 +119,11 @@
         <activity android:name="com.poupa.vinylmusicplayer.ui.activities.GenreDetailActivity" />
         <activity android:name="com.poupa.vinylmusicplayer.ui.activities.PlaylistDetailActivity" />
         <activity
+            android:name="com.poupa.vinylmusicplayer.ui.activities.DebugLogActivity"
+            android:enabled="@bool/debug_log_viewer_enabled"
+            android:exported="false"
+            android:label="@string/debug_logs" />
+        <activity
             android:name="com.poupa.vinylmusicplayer.ui.activities.tageditor.SongTagEditorActivity"
             android:windowSoftInputMode="adjustResize" />
         <activity

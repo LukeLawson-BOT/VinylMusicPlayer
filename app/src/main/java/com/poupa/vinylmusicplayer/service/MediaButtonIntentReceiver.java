@@ -23,7 +23,7 @@ import android.os.Handler;
 import android.os.Message;
 import android.os.PowerManager;
 import android.os.PowerManager.WakeLock;
-import android.util.Log;
+import com.poupa.vinylmusicplayer.util.DebugLog;
 import android.view.KeyEvent;
 
 import androidx.core.content.ContextCompat;
@@ -57,7 +57,7 @@ public class MediaButtonIntentReceiver extends BroadcastReceiver {
                 final int clickCount = msg.arg1;
                 final String command;
 
-                if (DEBUG) Log.v(TAG, "Handling headset click, count = " + clickCount);
+                if (DEBUG) DebugLog.v(TAG, "Handling headset click, count = " + clickCount);
                 switch (clickCount) {
                     case 1:
                         command = MusicService.ACTION_TOGGLE_PAUSE;
@@ -84,7 +84,7 @@ public class MediaButtonIntentReceiver extends BroadcastReceiver {
 
     @Override
     public void onReceive(final Context context, final Intent intent) {
-        if (DEBUG) Log.v(TAG, "Received intent: " + intent);
+        if (DEBUG) DebugLog.v(TAG, "Received intent: " + intent);
         if (handleIntent(context, intent) && isOrderedBroadcast()) {
             abortBroadcast();
         }
@@ -142,7 +142,7 @@ public class MediaButtonIntentReceiver extends BroadcastReceiver {
                             }
 
                             mClickCounter++;
-                            if (DEBUG) Log.v(TAG, "Got headset click, count = " + mClickCounter);
+                            if (DEBUG) DebugLog.v(TAG, "Got headset click, count = " + mClickCounter);
                             mHandler.removeMessages(MSG_HEADSET_DOUBLE_CLICK_TIMEOUT);
 
                             Message msg = mHandler.obtainMessage(
@@ -178,7 +178,7 @@ public class MediaButtonIntentReceiver extends BroadcastReceiver {
             mWakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, VINYL_MUSIC_PLAYER_PACKAGE_NAME + ":HeadsetButton");
             mWakeLock.setReferenceCounted(false);
         }
-        if (DEBUG) Log.v(TAG, "Acquiring wake lock and sending " + msg.what);
+        if (DEBUG) DebugLog.v(TAG, "Acquiring wake lock and sending " + msg.what);
         // Make sure we don't indefinitely hold the wake lock under any circumstances
         mWakeLock.acquire(10000);
 
@@ -187,12 +187,12 @@ public class MediaButtonIntentReceiver extends BroadcastReceiver {
 
     static void releaseWakeLockIfHandlerIdle() {
         if (mHandler.hasMessages(MSG_HEADSET_DOUBLE_CLICK_TIMEOUT)) {
-            if (DEBUG) Log.v(TAG, "Handler still has messages pending, not releasing wake lock");
+            if (DEBUG) DebugLog.v(TAG, "Handler still has messages pending, not releasing wake lock");
             return;
         }
 
         if (mWakeLock != null) {
-            if (DEBUG) Log.v(TAG, "Releasing wake lock");
+            if (DEBUG) DebugLog.v(TAG, "Releasing wake lock");
             mWakeLock.release();
             mWakeLock = null;
         }
